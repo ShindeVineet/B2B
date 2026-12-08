@@ -1,9 +1,9 @@
 import { parseLeadPhones } from "./phones";
-export const LEAD_SOURCES = ["CDT", "Phone", "LinkedIn", "Walk-in", "Book Directory", "Google Maps", "Manual"] as const;
+export const LEAD_SOURCES = ["CDT", "Phone", "LinkedIn", "Walk-in", "Book Directory", "Book", "Google Maps", "Houzz", "JUSTDIAL", "SCRIBD", "Manual"] as const;
 export type LeadSource = typeof LEAD_SOURCES[number];
 export function normalizeSource(value: unknown): LeadSource {
   const key = String(value ?? "").trim().toLowerCase();
-  const aliases: Record<string, LeadSource> = { "manual entry": "Manual", "directory book": "Book Directory", "book directory": "Book Directory", "google map": "Google Maps", "walk in": "Walk-in" };
+  const aliases: Record<string, LeadSource> = { "manual entry": "Manual", "directory book": "Book Directory", "book directory": "Book Directory", "google map": "Google Maps", "walk in": "Walk-in", "houzz": "Houzz", "houz": "Houzz" };
   const source = aliases[key] || LEAD_SOURCES.find(s => s.toLowerCase() === key);
   if (!source) throw new RangeError("Choose a lead source");
   return source;

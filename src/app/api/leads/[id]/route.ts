@@ -15,6 +15,7 @@ import {
   getUserFilterForUser,
 } from "@/lib/permissions";
 import {resolveGoogleMapsLink} from "@/lib/maps-place";
+import { normalizeSource } from "@/lib/leads/intake";
 
 export async function GET(
   req: NextRequest,
@@ -128,7 +129,11 @@ export async function PATCH(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    if (["id", "lead_code", "original_data", "lead_source", "intake_team"].some(k => Object.hasOwn(body, k))) throw new RequestError("Original lead details and identifiers cannot be changed; use alternate details");
+    if (["id", "lead_code", "original_data", "intake_team"].some(k => Object.hasOwn(body, k))) throw new RequestError("Original lead details and identifiers cannot be changed; use alternate details");
+    if (body.lead_source !== undefined) {
+      if (user.role !== "b2b_head") throw new RequestError("Only the B2B Head can change a lead source", 403);
+      body.lead_source = normalizeSource(body.lead_source);
+    }
     for (const key of ["gst_no", "company_name", "owner_name", "phone_no", "address", "pin_code", "website", "category", "google_map_link"]) {
       if (body[key] != null && (typeof body[key] !== "string" || body[key].length > 2000)) throw new RequestError(`Invalid ${key}`);
     }
@@ -143,6 +148,11 @@ export async function PATCH(
     if (body.partner_type !== undefined || body.gst_no !== undefined) body.partner_type = partnerType(body.partner_type, body.gst_no ?? existing.gst_no);
     const updateData: Prisma.LeadUncheckedUpdateInput = {};
     const changes: string[] = [];
+
+    if (body.lead_source !== undefined && body.lead_source !== existing.lead_source) {
+      updateData.lead_source = body.lead_source;
+      changes.push(`lead_source: ${existing.lead_source || "(blank)"} -> ${body.lead_source}`);
+    }
 
     // Fields that any authorized user can update
     const allowedFields = [
@@ -234,6 +244,7 @@ export async function PATCH(
       if (updateData.lat !== undefined || updateData.lng !== undefined)
         await refreshAllotment(tx, id, user.id);
       if (body.status !== undefined) await tx.activityLog.create({ data: { lead_id: id, actor_id: user.id, action: "FUNNEL_STATUS_UPDATED", old_value: existing.status, new_value: body.status } });
+      if (body.lead_source !== undefined && body.lead_source !== existing.lead_source) await tx.activityLog.create({ data: { lead_id: id, actor_id: user.id, action: "LEAD_SOURCE_UPDATED", old_value: existing.lead_source, new_value: body.lead_source } });
       if (changes.length) await tx.activityLog.create({ data: { lead_id: id, actor_id: user.id, action: "ALTERNATE_DETAILS_UPDATED", new_value: changes.join("; ") } });
       return tx.lead.findUniqueOrThrow({
         where: { id },

@@ -14,10 +14,12 @@ import {
   ConsultationCard,
   type ConsultationRow,
 } from "@/components/consultations/ConsultationCard";
+import { LEAD_SOURCES, type LeadSource } from "@/lib/leads/intake";
 type Lead = {
   id: string;
   lead_code?: string;
   company_name: string;
+  lead_source: LeadSource;
   lat: number | null;
   lng: number | null;
   address: string | null;
@@ -44,6 +46,7 @@ export default function Page({
     { context } = use(searchParams),
     { user } = useAuth();
   const [consulting, setConsulting] = useState(false);
+  const [source, setSource] = useState<LeadSource | "">(""), [sourceBusy, setSourceBusy] = useState(false);
   const [lead, setLead] = useState<Lead | null>(null),
     [rows, setRows] = useState<ConsultationRow[]>([]),
     [error, setError] = useState("");
@@ -53,6 +56,7 @@ export default function Page({
         const d = await r.json();
         if (!r.ok) throw Error(d.error);
         setLead(d.lead);
+        setSource(d.lead.lead_source || "");
       }),
       fetch("/api/consultations?lead_id=" + id).then(async (r) => {
         const d = await r.json();
@@ -73,6 +77,24 @@ export default function Page({
             {lead.lead_code} {lead.company_name}
           </h1>
           <p>{lead.address}</p>
+          {user?.role === "b2b_head" && <section className="rounded-xl border border-orange-200 bg-orange-50 p-3 max-w-xl space-y-2">
+            <label className="block text-sm font-semibold">Lead source
+              <select className="block w-full border rounded-lg p-2 mt-1 bg-white" value={source} onChange={e => setSource(e.target.value as LeadSource)}>
+                <option value="">Choose source</option>
+                {LEAD_SOURCES.map(option => <option key={option} value={option}>{option}</option>)}
+              </select>
+            </label>
+            <button disabled={!source || source === lead.lead_source || sourceBusy} className="rounded-lg bg-orange-600 px-3 py-2 text-sm text-white disabled:opacity-50" onClick={async () => {
+              setSourceBusy(true);
+              try {
+                const response = await fetch(`/api/leads/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lead_source: source }) });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || "Unable to update source");
+                setLead(data.lead); setSource(data.lead.lead_source); 
+              } catch (error) { setError(error instanceof Error ? error.message : "Unable to update source"); }
+              finally { setSourceBusy(false); }
+            }}>{sourceBusy ? "Saving…" : "Save source"}</button>
+          </section>}
           {user?.role !== "analyst" && <button className="bg-orange-600 text-white rounded px-3 py-2" onClick={() => setConsulting(true)}>Add consultation</button>}
           <ConsultationModal lead={lead} context={context === "calling" ? "calling" : undefined} isOpen={consulting} onClose={() => setConsulting(false)} onSuccess={() => location.reload()} />
           <LeadCall leadId={id} />
