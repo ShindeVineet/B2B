@@ -9,7 +9,7 @@ export const LEAD_GEN_SOURCES = [
   "Caller (Direct - Others)",
   "Till June",
   "Others",
-] as const;
+] satisfies readonly string[];
 const LEGACY_SOURCES = [
   "On Ground Direct Convert",
   "CDT",

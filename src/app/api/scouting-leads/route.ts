@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const user = await getCurrentUser(req);
-    if (!user || !["store_associate", "ground_rep", "b2b_head", "super_admin"].includes(user.role)) throw new RequestError("Only field or showroom staff can add scouting leads", 403);
+    if (!user) throw new RequestError("Unauthorized", 401);
     const body = await req.json() as Partial<ScoutingPayload>;
     const phone = parseLeadPhones([text(body.phone_no, "Phone number")])[0];
     if (!phone || !/^\d{7,15}$/.test(phone.replace(/\D/g, ""))) throw new RequestError("Enter a valid phone number");

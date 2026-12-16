@@ -68,7 +68,7 @@ export function Navbar() {
     { name: "Route Builder", href: "/route-planner", icon: Compass, roles: ["super_admin", "b2b_head", "regional_manager"] },
     { name: "Warm Leads", href: "/warm-leads", icon: Users, roles: ["super_admin", "b2b_head","regional_manager","ground_rep","analyst"] },
     { name: "New lead", href: "/leads/new", icon: Users, roles: ["super_admin", "b2b_head", "regional_manager", "store_associate"] },
-    { name: "Add a field scouted lead", href: "/scouting", icon: MapPin, roles: ["super_admin", "b2b_head", "store_associate", "ground_rep"] },
+    { name: "Add a field scouted lead", href: "/scouting", icon: MapPin, roles: ["super_admin", "b2b_head", "regional_manager", "store_associate", "ground_rep", "analyst"] },
     {
       name: "Import walk-in lead",
       href: "/walk-in",
