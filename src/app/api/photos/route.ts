@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   try {
     const u = await getCurrentUser(req);
-    if (!u || u.role === "analyst") throw new RequestError("Forbidden", 403);
+    if (!u) throw new RequestError("Forbidden", 403);
     if (Number(req.headers.get("content-length") || 0) > 11 * 1024 * 1024)
       throw new RequestError("Photo exceeds 10 MB", 413);
     const form = await req.formData(),

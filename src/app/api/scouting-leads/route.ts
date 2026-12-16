@@ -37,9 +37,10 @@ export async function POST(req: NextRequest) {
     const body = await req.json() as Partial<ScoutingPayload>;
     const phone = parseLeadPhones([text(body.phone_no, "Phone number")])[0];
     if (!phone || !/^\d{7,15}$/.test(phone.replace(/\D/g, ""))) throw new RequestError("Enter a valid phone number");
+    const duplicate = await prisma.lead.findFirst({ where: { OR: [{ phone_no: phone }, { phones: { some: { phone_number: phone } } }] }, select: { lead_code: true } });
+    if (duplicate) throw new RequestError(`Same lead already exists (${duplicate.lead_code})`, 409);
     const mapLink = text(body.google_map_link, "Google Maps link");
     const coordinates = await resolveGoogleMapsLink(mapLink);
-    if (!coordinates) throw new RequestError("Enter a valid Google Maps place link");
     const storeId = user.role === "b2b_head" || user.role === "super_admin" ? text(body.store_id, "Showroom") : user.store_id;
     if (!storeId) throw new RequestError("Your account is not assigned to a showroom");
     const store = await prisma.store.findFirst({ where: { id: storeId, active: true } });
@@ -50,8 +51,8 @@ export async function POST(req: NextRequest) {
     const lead = await prisma.$transaction(async tx => {
       const lead = await tx.lead.create({ data: {
         company_name: projectName || `${decisionMaker} scouting lead`, owner_name: decisionMaker, phone_no: phone,
-        google_map_link: mapLink, lat: coordinates.lat, lng: coordinates.lng, location_verified: true,
-        geocode_status: "ok", geocode_source: "google_link", assigned_store_id: store.id,
+        google_map_link: mapLink, lat: coordinates?.lat ?? null, lng: coordinates?.lng ?? null, location_verified: !!coordinates,
+        geocode_status: coordinates ? "ok" : "mapping_issue", geocode_source: coordinates ? "google_link" : null, assigned_store_id: store.id,
         calling_associate_id: user.id, intake_team: "scouting", is_scouted: true, lead_source: "Scouting", status: "New",
         original_data: { kind: "scouting", created_by: user.id },
       }});

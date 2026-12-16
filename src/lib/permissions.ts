@@ -21,7 +21,7 @@ export function getLeadFilterForUser(user: AuthUser | null): Prisma.LeadWhereInp
     { partners: { none: {} } },
   ] } };
   if (isHeadOrAbove(user.role as Role)) return {};
-  if (user.role === Role.ground_rep) return { AND: [hideUnworkedHouz, { assigned_ground_rep_id: user.id }] };
+  if (user.role === Role.ground_rep) return { AND: [hideUnworkedHouz, { OR: [{ assigned_ground_rep_id: user.id }, { AND: [{ is_scouted: true }, { calling_associate_id: user.id }] }] }] };
   if (user.email === "jogesh.gupta@adorzy.com") return hideUnworkedHouz;
   return {AND: [hideUnworkedHouz, { OR: [
     {assigned_ground_rep_id:user.id},
