@@ -99,6 +99,7 @@ export function ConsultationCard({
 }) {
   const { user } = useAuth();
   const [expanded, setExpanded] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const canRevisit =
     !isWonLead(row.lead) && user &&
     ((row.lead.assigned_ground_rep_id === user.id &&
@@ -151,6 +152,17 @@ export function ConsultationCard({
           {expanded ? "Hide details" : "View details"}
         </button>
         <Link className="rounded-lg border px-3 py-2" href={`/leads/${row.lead.id}`}>All lead details</Link>
+        {user?.role === "b2b_head" && <button disabled={deleting} className="rounded-lg border border-red-300 px-3 py-2 text-red-700 disabled:opacity-50" onClick={async () => {
+          if (!window.confirm("Delete this consultation? The deletion will be recorded in lead activity history.")) return;
+          setDeleting(true);
+          try {
+            const response = await fetch(`/api/consultations/${row.id}`, { method: "DELETE" });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Unable to delete consultation");
+            onSaved?.();
+          } catch (error) { window.alert(error instanceof Error ? error.message : "Unable to delete consultation"); }
+          finally { setDeleting(false); }
+        }}>{deleting ? "Deleting…" : "Delete consultation"}</button>}
         <ScheduleVisitButton leadId={row.lead.id} onSaved={onSaved} />
         {callAction && !isWonLead(row.lead) && <LeadCall leadId={row.lead.id} onSuccess={onSaved} />}
         <QuickOnboard leadId={row.lead.id} status={row.lead.status} assigned={!!(row.lead.assigned_store_id || row.lead.assigned_ground_rep_id || row.lead.calling_associate_id)} onboarded={isWonLead(row.lead)} hasConsultation onSuccess={onSaved} />

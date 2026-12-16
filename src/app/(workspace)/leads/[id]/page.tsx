@@ -40,12 +40,12 @@ export default function Page({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ context?: string }>;
+  searchParams: Promise<{ context?: string; open?: string }>;
 }) {
   const { id } = use(params),
-    { context } = use(searchParams),
+    { context, open } = use(searchParams),
     { user } = useAuth();
-  const [consulting, setConsulting] = useState(false);
+  const [consulting, setConsulting] = useState(open === "consultation");
   const [source, setSource] = useState<LeadSource | "">(""), [sourceBusy, setSourceBusy] = useState(false);
   const [lead, setLead] = useState<Lead | null>(null),
     [rows, setRows] = useState<ConsultationRow[]>([]),

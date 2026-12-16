@@ -14,20 +14,22 @@ export function LeadGenSource({
   return (
     <div className="space-y-3 w-full">
       <label className="block text-sm font-semibold">
-        Lead Gen Source *
-        <select
-          required
-          className="block border rounded-lg p-3 w-full mt-1"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        >
-          <option value="">Choose source</option>
-          {LEAD_GEN_SOURCES.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
+        Onboarding source(s) *
+        <span className="block border rounded-lg p-3 w-full mt-1 space-y-2">
+          <span className="block text-xs font-normal text-slate-500">Select every person or channel involved in this onboarding.</span>
+          {LEAD_GEN_SOURCES.map((s) => {
+            const selected = value.split(",").map(item => item.trim()).filter(Boolean).includes(s);
+            return <label key={s} className="flex items-start gap-2 font-normal">
+              <input type="checkbox" checked={selected} onChange={() => {
+                const values = value.split(",").map(item => item.trim()).filter(Boolean);
+                onChange((selected ? values.filter(item => item !== s) : [...values, s]).join(", "));
+              }} />
+              <span>{s}</span>
+            </label>;
+          })}
+        </span>
       </label>
-      {value === "Other" && (
+      {value.split(",").map(item => item.trim()).includes("Others") && (
         <label className="block text-sm font-semibold">
           Other source *
           <input

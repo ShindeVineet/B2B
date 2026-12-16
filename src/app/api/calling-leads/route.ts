@@ -22,6 +22,7 @@ export async function GET(req: NextRequest) {
       Math.min(100000, Math.floor(Number(req.nextUrl.searchParams.get("page"))) || 1),
     );
     const search = req.nextUrl.searchParams.get("search")?.trim();
+    const interest = req.nextUrl.searchParams.get("interest");
     const where: Prisma.LeadWhereInput = search
       ? {
           OR: [
@@ -33,6 +34,7 @@ export async function GET(req: NextRequest) {
           ],
         }
       : {};
+    if (["High", "Medium", "Low"].includes(interest || "")) where.consultations = { some: { interest_level: interest! } };
 
     const [leads, total] = await Promise.all([
       prisma.lead.findMany({

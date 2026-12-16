@@ -15,16 +15,21 @@ export function getLeadFilterForUser(user: AuthUser | null): Prisma.LeadWhereInp
     return { id: "never_match" };
   }
 
+  const hideUnworkedHouz: Prisma.LeadWhereInput = { NOT: { AND: [
+    { lead_source: { equals: "HOUZ", mode: "insensitive" } },
+    { consultations: { none: {} } },
+    { partners: { none: {} } },
+  ] } };
   if (isHeadOrAbove(user.role as Role)) return {};
-  if (user.role === Role.ground_rep) return {assigned_ground_rep_id: user.id};
-  if (user.email === "jogesh.gupta@adorzy.com") return {};
-  return {OR: [
+  if (user.role === Role.ground_rep) return { AND: [hideUnworkedHouz, { assigned_ground_rep_id: user.id }] };
+  if (user.email === "jogesh.gupta@adorzy.com") return hideUnworkedHouz;
+  return {AND: [hideUnworkedHouz, { OR: [
     {assigned_ground_rep_id:user.id},
     {calling_associate_id:user.id},
     {ground_rep:{role:"ground_rep"}},
     {activity_logs:{some:{actor_id:user.id, action:{in:["CDT_IMPORTED","LEAD_IMPORTED","LEAD_CREATED"]}}}},
-    ...(user.store_id ? [{assigned_store_id:user.store_id}, {store_visits:{some:{store_id:user.store_id,status:"scheduled"}}}] : []),
-  ]};
+    ...(user.store_id ? [{AND:[{assigned_store_id:user.store_id},{NOT:{intake_team:"scouting"}}]}, {store_visits:{some:{store_id:user.store_id,status:"scheduled"}}}] : []),
+  ] }]};
 
 }
 
@@ -79,5 +84,5 @@ export function getLeadEditFilterForUser(user: AuthUser): Prisma.LeadWhereInput 
  if (canUserManageLeads(user)) return {};
  if (user.role !== Role.store_associate) return {id:{in:[]}};
  return {OR:[{assigned_ground_rep_id:user.id},
-    {calling_associate_id:user.id},...(user.store_id ? [{assigned_store_id:user.store_id}] : []),{activity_logs:{some:{actor_id:user.id,action:{in:["CDT_IMPORTED","LEAD_IMPORTED","LEAD_CREATED"]}}}}]};
+    {calling_associate_id:user.id},...(user.store_id ? [{AND:[{assigned_store_id:user.store_id},{NOT:{intake_team:"scouting"}}]}] : []),{activity_logs:{some:{actor_id:user.id,action:{in:["CDT_IMPORTED","LEAD_IMPORTED","LEAD_CREATED"]}}}}]};
 }

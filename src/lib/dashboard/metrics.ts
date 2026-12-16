@@ -27,9 +27,12 @@ export function summarizeChannels(consultations: { id: string; lead_id: string; 
 }
 
 export function onboardingChannel(source: string | null, other: string | null, fallback: Channel): Channel {
-  const value = (source === "Other" ? other : source)?.trim().toLowerCase();
-  if (["walk in (direct)", "walk-in"].includes(value || "")) return "store";
-  if (["on ground direct convert", "walk in (on ground)"].includes(value || "")) return "ground";
-  if (["cdt", "linkedin ads", "follow up call", "pre-qualification call"].includes(value || "")) return "caller";
+  const values = (source === "Other" ? other : source)?.split(",").map(value => value.trim().toLowerCase()) || [];
+  if (values.some(value => ["ec walk-in (direct)", "ec walk-in (gt 1st touch)"].includes(value))) return "store";
+  if (values.some(value => ["gt direct", "direct wsoft group -> kam activation walk-in"].includes(value))) return "ground";
+  if (values.some(value => ["caller (direct - cdt)", "caller (gt 1st touch)", "caller (direct - others)"].includes(value))) return "caller";
+  if (values.some(value => ["walk in (direct)", "walk-in"].includes(value))) return "store";
+  if (values.some(value => ["on ground direct convert", "walk in (on ground)"].includes(value))) return "ground";
+  if (values.some(value => ["cdt", "linkedin ads", "follow up call", "pre-qualification call"].includes(value))) return "caller";
   return fallback;
 }

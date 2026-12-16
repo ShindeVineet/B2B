@@ -89,8 +89,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ date, section, rows, total, page, totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)) });
     }
 
-    const [totalLeads, sources, consultations, calls, groupEvents, onboarded] = await Promise.all([
+    const [totalLeads, scoutedLeads, sources, consultations, calls, groupEvents, onboarded] = await Promise.all([
       prisma.lead.count({ where: { created_at: day } }),
+      prisma.lead.count({ where: { created_at: day, is_scouted: true } }),
       prisma.lead.groupBy({ by: ["lead_source"], where: { created_at: day }, _count: { _all: true }, orderBy: { _count: { lead_source: "desc" } } }),
       prisma.consultation.findMany({ where: { created_at: day }, select: { id: true, lead_id: true, created_at: true, interest_level: true, interaction_channel: true, direct_store_meeting: true, trip_lead_id: true, rep: { select: { id: true, name: true, role: true } }, lead: { select: { lead_source: true, intake_team: true } } } }),
       prisma.callLog.findMany({ where: { created_at: day }, select: { id: true, lead_id: true, created_at: true, outcome: true, actor: { select: { id: true, name: true } }, lead: { select: { lead_source: true } } } }),
@@ -127,6 +128,6 @@ export async function GET(req: NextRequest) {
         callerInterest.total++; callerInterest[level(value.interest_level)]++;
       } catch { /* Preserve malformed historical audit records without counting them. */ }
     }
-    return NextResponse.json({ date, totals: { leads: totalLeads, consultations: consultations.length, calls: calls.length, callsPicked: calls.filter(call => call.outcome === "Call picked").length, groups: groupEvents.filter(groupCreated).length, onboarded }, sources: sources.map(row => ({ source: row.lead_source || "Not recorded", count: row._count._all })), channels: channelRows.filter(row => ["ground", "store", "caller"].includes(row.key)), staff: [...staff.values()].sort((a, b) => b.total - a.total), callStaff: [...callStaff.values()].sort((a, b) => b.called - a.called), callDirections, callerInterest, rates: { picked: calls.length ? Math.round(calls.filter(call => call.outcome === "Call picked").length / calls.length * 100) : 0, consultationToOnboarded: consultations.length ? Math.round(onboarded / consultations.length * 100) : 0 } });
+    return NextResponse.json({ date, totals: { leads: totalLeads, scoutedLeads, consultations: consultations.length, calls: calls.length, callsPicked: calls.filter(call => call.outcome === "Call picked").length, groups: groupEvents.filter(groupCreated).length, onboarded }, sources: sources.map(row => ({ source: row.lead_source || "Not recorded", count: row._count._all })), channels: channelRows.filter(row => ["ground", "store", "caller"].includes(row.key)), staff: [...staff.values()].sort((a, b) => b.total - a.total), callStaff: [...callStaff.values()].sort((a, b) => b.called - a.called), callDirections, callerInterest, rates: { picked: calls.length ? Math.round(calls.filter(call => call.outcome === "Call picked").length / calls.length * 100) : 0, consultationToOnboarded: consultations.length ? Math.round(onboarded / consultations.length * 100) : 0 } });
   } catch (error) { return failure(error); }
 }

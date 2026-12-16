@@ -104,7 +104,11 @@ export function PartnerDirectory({ role }: { role: string }) {
     if (partnerId)
       api("/api/partners/" + encodeURIComponent(partnerId))
         .then((d) => {
-          if (live) setDetail(d);
+          if (live) {
+            setDetail(d);
+            setLeadGen(String(d.partner.lead_gen_source || ""));
+            setLeadGenOther(String(d.partner.lead_gen_source_other || ""));
+          }
         })
         .catch((e) => setError(e.message));
     const leadId = new URLSearchParams(location.search).get("lead_id");

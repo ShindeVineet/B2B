@@ -40,6 +40,7 @@ export function CallingQueue() {
   const { user } = useAuth();
   const [revision, setRevision] = useState(0), [rows, setRows] = useState<Lead[]>([]);
   const [tab, setTab] = useState("All Leads"), [error, setError] = useState("");
+  const [interest, setInterest] = useState("All");
   const [edit, setEdit] = useState<Lead | null>(null), [page, setPage] = useState(1), [busy, setBusy] = useState(false);
   const [locationRows, setLocationRows] = useState<Lead[]>([]), [locationTotal, setLocationTotal] = useState(0);
   const [allRows, setAllRows] = useState<Lead[]>([]), [allTotal, setAllTotal] = useState(0), [allPages, setAllPages] = useState(1);
@@ -61,10 +62,11 @@ export function CallingQueue() {
   useEffect(() => {
     if (tab !== "All Leads") return;
     let live = true; const params = new URLSearchParams({ page: String(page) });
+    if (interest !== "All") params.set("interest", interest);
     if (appliedSearch) params.set("search", appliedSearch);
     fetch(`/api/calling-leads?${params}`).then(async response => { const data = await response.json(); if (!response.ok) throw Error(data.error); if (live) { setAllRows(data.leads); setAllTotal(data.total); setAllPages(data.totalPages); } }).catch(cause => setError(cause.message));
     return () => { live = false; };
-  }, [tab, page, appliedSearch, revision]);
+  }, [tab, page, appliedSearch, interest, revision]);
   useEffect(() => {
     if (tab !== "Location") return;
     let live = true;
@@ -88,6 +90,7 @@ export function CallingQueue() {
     <PageHeader title="Calling Queue" actions={<Link href="/leads/new?source=Walk-in" className="btn">Import walk-in lead</Link>} description="Review every lead without downloading the full database, then record calls with the standard Call Picked workflow." />
     <p className="rounded-xl border border-orange-100 bg-orange-50 p-3 text-sm text-orange-900">Call priority: due follow-ups → no recorded contact → oldest contact. Future follow-ups come last. Use Log a call to record whether the call was picked.</p>
     <div className="flex flex-wrap gap-3">{tabs.map(name => <button key={name} className={name === tab ? "bg-orange-600 px-4 py-2" : "border px-4 py-2"} onClick={() => { setTab(name); setPage(1); }}>{name}</button>)}</div>
+    {tab === "All Leads" && <div className="flex flex-wrap items-center gap-2 text-sm"><span className="font-semibold">Interest:</span>{["All", "High", "Medium", "Low"].map(value => <button type="button" key={value} className={value === interest ? "rounded bg-orange-600 px-3 py-1 text-white" : "rounded border px-3 py-1"} onClick={() => { setInterest(value); setPage(1); }}>{value}</button>)}</div>}
     {tab === "All Leads" && <form className="flex max-w-2xl gap-2" onSubmit={event => { event.preventDefault(); setPage(1); setAppliedSearch(allSearch.trim()); }}>
       <input className="min-w-0 flex-1 rounded-lg border p-2" aria-label="Search all leads" placeholder="Search lead ID, company, contact, phone or PIN" value={allSearch} onChange={event => setAllSearch(event.target.value)} />
       <button type="submit">Search</button>
