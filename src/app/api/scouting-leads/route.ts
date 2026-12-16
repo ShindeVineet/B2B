@@ -47,7 +47,6 @@ export async function POST(req: NextRequest) {
     if (body.pincode && !/^[1-9]\d{5}$/.test(body.pincode)) throw new RequestError("Enter a valid six-digit PIN code");
     const decisionMaker = text(body.decision_maker_name, "Decision maker name");
     const projectName = text(body.project_name, "Project / Society name", false);
-    const notes = text(body.additional_notes, "Additional notes", false);
     const lead = await prisma.$transaction(async tx => {
       const lead = await tx.lead.create({ data: {
         company_name: projectName || `${decisionMaker} scouting lead`, owner_name: decisionMaker, phone_no: phone,
