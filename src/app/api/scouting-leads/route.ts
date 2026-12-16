@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
     const user = await getCurrentUser(req);
     if (!user) throw new RequestError("Unauthorized", 401);
     if (req.nextUrl.searchParams.get("list") === "true") {
-      const leads = await prisma.lead.findMany({ where: { intake_team: "scouting", ...(user.role === "b2b_head" || user.role === "super_admin" ? {} : { calling_associate_id: user.id }) }, select: { id: true, lead_code: true, company_name: true, calling_associate: { select: { id: true, name: true } }, store: { select: { name: true } } }, orderBy: { created_at: "desc" }, take: 100 });
+      const leads = await prisma.lead.findMany({ where: { intake_team: "scouting", ...(user.role === "b2b_head" || user.role === "super_admin" ? {} : { calling_associate_id: user.id }) }, select: { id: true, lead_code: true, scouting_code: true, company_name: true, calling_associate: { select: { id: true, name: true } }, store: { select: { name: true } } }, orderBy: { created_at: "desc" }, take: 100 });
       return NextResponse.json({ leads });
     }
     const stores = user.role === "b2b_head" || user.role === "super_admin"
@@ -56,8 +56,9 @@ export async function POST(req: NextRequest) {
         calling_associate_id: user.id, intake_team: "scouting", is_scouted: true, lead_source: "Scouting", status: "New",
         original_data: { kind: "scouting", created_by: user.id },
       }});
-      await tx.activityLog.create({ data: { lead_id: lead.id, actor_id: user.id, action: "SCOUTING_LEAD_CREATED", new_value: JSON.stringify({ store_id: store.id }) } });
-      return lead;
+      const updated = await tx.lead.update({ where: { id: lead.id }, data: { scouting_code: `SLD-${lead.lead_code.replace(/^LD-/, "")}` } });
+      await tx.activityLog.create({ data: { lead_id: lead.id, actor_id: user.id, action: "SCOUTING_LEAD_CREATED", new_value: JSON.stringify({ store_id: store.id, scouting_code: updated.scouting_code }) } });
+      return updated;
     });
     return NextResponse.json({ success: true, lead, consultation: null, next: `/leads/${lead.id}` }, { status: 201 });
   } catch (error) { return failure(error); }

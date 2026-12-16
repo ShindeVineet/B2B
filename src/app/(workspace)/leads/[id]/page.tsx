@@ -18,6 +18,8 @@ import { LEAD_SOURCES, type LeadSource } from "@/lib/leads/intake";
 type Lead = {
   id: string;
   lead_code?: string;
+  scouting_code?: string | null;
+  is_scouted?: boolean;
   company_name: string;
   lead_source: LeadSource;
   lat: number | null;
@@ -74,7 +76,7 @@ export default function Page({
           <OriginalLead leadId={id} />
           <AlternateLeadDetails leadId={id} />
           <h1 className="text-2xl font-bold">
-            {lead.lead_code} {lead.company_name}
+            {lead.is_scouted ? (lead.scouting_code || lead.lead_code) : lead.lead_code} {lead.company_name}
           </h1>
           <p>{lead.address}</p>
           {user?.role === "b2b_head" && <section className="rounded-xl border border-orange-200 bg-orange-50 p-3 max-w-xl space-y-2">

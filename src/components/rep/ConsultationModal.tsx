@@ -8,14 +8,18 @@ import { X } from "lucide-react";
 import type { FieldDefinition } from "@/lib/consultations/fields";
 import { compressPhoto } from "@/lib/consultations/compress";
 import { todayIndia } from "@/lib/phase5/calendar";
+import { ScoutingConsultationModal } from "./ScoutingConsultationModal";
 type Lead = {
   id: string;
   trip_lead_id?: string;
   lead_code?: string;
   company_name: string;
   phone_no?: string | null;
+  is_scouted?: boolean;
+  scouting_code?: string | null;
 };
 export function ConsultationModal(props: Parameters<typeof ConsultationForm>[0]) {
+  if (props.isOpen && props.lead.is_scouted) return <ScoutingConsultationModal lead={props.lead} onClose={props.onClose} onSuccess={props.onSuccess} />;
   if (props.isOpen && props.context === "calling") {
     return (
       <CallingConsultationModal

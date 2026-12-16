@@ -75,10 +75,12 @@ export async function GET(req: NextRequest) {
       source: record.lead.lead_source, occurred_at: record.scheduled_at, outcome: record.status,
       description: `${description}${record.store?.name ? ` · ${record.store.name}` : ""}`,
     });
-    const groundFresh = empty(), groundRevisits = empty(), walkInDirect = empty(), walkInGround = empty(), caller = empty(), callerCdt = empty(), callerOther = empty();
+    const groundFresh = empty(), groundRevisits = empty(), walkInDirect = empty(), walkInGround = empty(), caller = empty(), callerCdt = empty(), callerOther = empty(), sriyanshWalkIn = empty(), sonuWalkIn = empty();
     for (const record of consultations) {
       const channel = channelFor({ ...record, ...record.lead, rep_role: record.rep.role });
       const source = record.lead.lead_source?.toLowerCase();
+      if (record.rep.name.toLowerCase().includes("sriyansh") && source === "walk-in") add(sriyanshWalkIn, record.interest_level);
+      if (record.rep.name.toLowerCase().includes("sonu") && source === "walk-in") add(sonuWalkIn, record.interest_level);
       if (channel === "ground" && source === "walk-in") { add(walkInGround, record.interest_level); addDetail("walk_in_ground_total", consultationRow(record, "On-ground walk-in consultation")); }
       else if (channel === "ground") { add(groundFresh, record.interest_level); addDetail("ground_fresh", consultationRow(record, "Fresh ground consultation")); }
       else if (channel === "store") { add(walkInDirect, record.interest_level); addDetail("walk_in_direct_total", consultationRow(record, "Direct walk-in consultation")); }
@@ -152,6 +154,7 @@ export async function GET(req: NextRequest) {
       walkInDirect: { total: format(walkInDirect), scheduled: scheduled.store, groups: groups.walkInDirect, onboarded: onboarded.walkInDirect },
       walkInGround: { total: format(walkInGround), groups: groups.walkInGround, onboarded: onboarded.walkInGround },
       caller: { calls: calls.length, pickupRate: calls.length ? Math.round(calls.filter(call => call.outcome === "Call picked").length / calls.length * 100) : 0, total: format(caller), cdt: format(callerCdt), other: format(callerOther), scheduled: scheduled.caller, groups: groups.caller, onboarded: onboarded.caller },
+      walkInStaff: { sriyansh: format(sriyanshWalkIn), sonu: format(sonuWalkIn) },
       groups: { total: groups.ground + groups.walkInDirect + groups.walkInGround + groups.caller },
       conversion: { lead: totalConsults ? Math.round(totalOnboarded / totalConsults * 100) : 0, inbound: calls.length ? Math.round(inboundCalls / calls.length * 100) : 0, outbound: calls.length ? Math.round(outboundCalls / calls.length * 100) : 0, walkIn: walkInDirect.total ? Math.round(onboarded.walkInDirect / walkInDirect.total * 100) : 0, ground: groundFresh.total ? Math.round(onboarded.ground / groundFresh.total * 100) : 0, caller: caller.total ? Math.round(onboarded.caller / caller.total * 100) : 0 }, totalOnboarded, referral: "Not configured" } });
   } catch (error) { return failure(error); }

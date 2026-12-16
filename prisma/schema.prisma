@@ -92,6 +92,7 @@ model Lead {
   owner_name String?
   intake_team String @default("ground")
   is_scouted Boolean @default(false)
+  scouting_code String? @unique
   store_visits StoreVisit[]
   calling_associate_id String?
   calling_associate User? @relation("CallingOwner", fields: [calling_associate_id], references: [id], onDelete: SetNull)
