@@ -46,7 +46,6 @@ export async function POST(req: NextRequest) {
     if (!store) throw new RequestError("Choose a valid showroom");
     if (body.pincode && !/^[1-9]\d{5}$/.test(body.pincode)) throw new RequestError("Enter a valid six-digit PIN code");
     const decisionMaker = text(body.decision_maker_name, "Decision maker name");
-    const locality = text(body.current_residential_locality, "Current residential locality");
     const projectName = text(body.project_name, "Project / Society name", false);
     const notes = text(body.additional_notes, "Additional notes", false);
     const lead = await prisma.$transaction(async tx => {
@@ -55,7 +54,7 @@ export async function POST(req: NextRequest) {
         google_map_link: mapLink, lat: coordinates.lat, lng: coordinates.lng, location_verified: true,
         geocode_status: "ok", geocode_source: "google_link", assigned_store_id: store.id,
         calling_associate_id: user.id, intake_team: "scouting", is_scouted: true, lead_source: "Scouting", status: "New",
-        pin_code: body.pincode || null, address: locality, original_data: { kind: "scouting", created_by: user.id },
+        original_data: { kind: "scouting", created_by: user.id },
       }});
       await tx.activityLog.create({ data: { lead_id: lead.id, actor_id: user.id, action: "SCOUTING_LEAD_CREATED", new_value: JSON.stringify({ store_id: store.id }) } });
       return lead;
