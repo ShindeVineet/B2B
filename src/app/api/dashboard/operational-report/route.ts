@@ -152,7 +152,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ start, end, generated_at: new Date().toISOString(), report: {
       ground: { total: format({ high: groundFresh.high + groundRevisits.high, medium: groundFresh.medium + groundRevisits.medium, low: groundFresh.low + groundRevisits.low, total: groundFresh.total + groundRevisits.total }), fresh: format(groundFresh), revisits: format(groundRevisits), scheduled: scheduled.ground, groups: groups.ground, onboarded: onboarded.ground },
       walkInDirect: { total: format(walkInDirect), scheduled: scheduled.store, groups: groups.walkInDirect, onboarded: onboarded.walkInDirect },
-      walkInGround: { total: format(walkInGround), groups: groups.walkInGround, onboarded: onboarded.walkInGround },
+      walkInGround: { total: `${format(walkInGround)} · Sriyansh/BGR: ${format(sriyanshWalkIn)} · Sonu/SJR: ${format(sonuWalkIn)}`, groups: groups.walkInGround, onboarded: onboarded.walkInGround },
       caller: { calls: calls.length, pickupRate: calls.length ? Math.round(calls.filter(call => call.outcome === "Call picked").length / calls.length * 100) : 0, total: format(caller), cdt: format(callerCdt), other: format(callerOther), scheduled: scheduled.caller, groups: groups.caller, onboarded: onboarded.caller },
       walkInStaff: { sriyansh: format(sriyanshWalkIn), sonu: format(sonuWalkIn) },
       groups: { total: groups.ground + groups.walkInDirect + groups.walkInGround + groups.caller },
