@@ -55,6 +55,15 @@ export async function POST(req: NextRequest) {
       if (!await tx.store.findFirst({ where: { id: input.store_id, active: true } })) throw new RequestError("Choose an active store");
       if (await tx.storeVisit.findFirst({ where: { lead_id: lead.id, status: "scheduled", ...input } })) throw new RequestError("This appointment is already scheduled", 409);
       const result = await tx.storeVisit.create({ data: { ...input, lead_id: lead.id } });
+      if (lead.is_scouted && lead.calling_associate_id) {
+        const visitDay = new Date(input.scheduled_at);
+        await tx.followUp.upsert({
+          where: { lead_id: lead.id },
+          create: { lead_id: lead.id, rep_id: lead.calling_associate_id, due_date: new Date(visitDay.toISOString().slice(0, 10)), due_time: visitDay.toISOString().slice(11, 16), active: true },
+          update: { rep_id: lead.calling_associate_id, due_date: new Date(visitDay.toISOString().slice(0, 10)), due_time: visitDay.toISOString().slice(11, 16), active: true },
+        });
+        await tx.workflowNotification.upsert({ where: { dedupe_key: `scouting-store-visit:${result.id}` }, create: { user_id: lead.calling_associate_id, lead_id: lead.id, type: "scouting_store_visit_follow_up", dedupe_key: `scouting-store-visit:${result.id}`, message: `Follow up on ${lead.lead_code}: store visit scheduled for ${visitDay.toISOString().slice(0, 16).replace("T", " ")}.` }, update: {} });
+      }
       await tx.activityLog.create({ data: { lead_id: lead.id, actor_id: user.id, action: "STORE_VISIT_SCHEDULED", new_value: JSON.stringify({ id: result.id, ...input }) } });
       return result;
     });
