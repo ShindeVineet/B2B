@@ -155,6 +155,11 @@ export default function Page() {
             {label}
           </button>
         ))}
+        <button
+          aria-pressed={filters.lead_type === "Scouting"}
+          onClick={() => { setPage(1); setBusy(true); setFilters((f) => ({ ...f, lead_type: f.lead_type === "Scouting" ? "" : "Scouting" })); }}
+          className="border rounded-lg px-3 py-2"
+        >Scouting consultations</button>
       </nav>
       <div className="filter-panel">
         {[

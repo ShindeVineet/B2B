@@ -186,10 +186,10 @@ export function Navbar() {
     );
   const primaryPaths =
     role === "ground_rep"
-      ? ["/rep-portal", "/follow-ups", "/warm-leads", "/partners"]
+      ? ["/rep-portal", "/follow-ups", "/warm-leads", "/partners", "/scouting/map"]
       : role === "store_associate"
-        ? ["/dashboard", "/follow-ups", "/calling", "/partners"]
-        : ["/dashboard", "/follow-ups", "/leads", "/warm-leads", "/map", "/calling"];
+        ? ["/dashboard", "/follow-ups", "/calling", "/partners", "/scouting/map"]
+        : ["/dashboard", "/follow-ups", "/leads", "/warm-leads", "/map", "/scouting/map", "/calling"];
   const primaryNav = primaryPaths.flatMap((path) =>
     filteredNav.filter((item) => item.href === path),
   );

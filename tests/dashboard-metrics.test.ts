@@ -30,6 +30,9 @@ test('email naming prefers legal name then lead identity',()=>{
 
 test('onboarding channel respects recorded acquisition source',async()=>{
  const {onboardingChannel}=await import('../src/lib/dashboard/metrics');
+ assert.equal(onboardingChannel('GT Direct, Referral',null,'store'),'ground');
+ assert.equal(onboardingChannel('Caller (Direct - CDT), Referral',null,'ground'),'caller');
+ assert.equal(onboardingChannel('EC Walk-In (Direct), Referral',null,'ground'),'store');
  assert.equal(onboardingChannel('Walk in (Direct)',null,'ground'),'store');
  assert.equal(onboardingChannel('Walk in (On Ground)',null,'store'),'ground');
  assert.equal(onboardingChannel('Other','Follow Up Call','ground'),'caller');
