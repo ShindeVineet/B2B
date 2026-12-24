@@ -15,6 +15,7 @@ export async function GET(
       ground_rep: { select: { name: true } },
       calling_associate: { select: { name: true } },
       store: { select: { name: true } },
+      market_project: { select: { id: true, name: true, builder_name: true, stage: true } },
       consultations: { orderBy: [{ visit_date: "desc" }, { created_at: "desc" }], include: { rep: { select: { name: true } } } },
       call_logs: { orderBy: { created_at: "desc" }, include: { actor: { select: { name: true } } } },
       store_visits: { orderBy: { scheduled_at: "desc" }, include: { store: { select: { name: true } } } },

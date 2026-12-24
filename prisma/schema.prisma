@@ -151,6 +151,9 @@ model Lead {
 
   store         Store?         @relation("StoreLeads", fields: [assigned_store_id], references: [id], onDelete: SetNull)
   ground_rep    User?          @relation("GroundRepLeads", fields: [assigned_ground_rep_id], references: [id], onDelete: SetNull)
+  market_project_id String?
+  market_project    MarketProject? @relation(fields: [market_project_id], references: [id], onDelete: SetNull)
+  market_context    Json?
   activity_logs ActivityLog[]
   consultations Consultation[]
   trip_leads    TripLead[]
@@ -160,6 +163,7 @@ model Lead {
   @@index([region])
   @@index([assigned_store_id])
   @@index([assigned_ground_rep_id])
+  @@index([market_project_id])
   @@map("leads")
 }
 
@@ -831,4 +835,50 @@ model StoreVisit {
   consultation Consultation? @relation(fields: [consultation_id], references: [id], onDelete: Restrict)
   @@index([status, scheduled_at])
   @@map("store_visits")
+}
+
+model MarketLocality {
+  id             String          @id @default(cuid())
+  external_key   String?         @unique
+  name           String
+  city           String          @default("Bengaluru")
+  pin_codes      String[]
+  centroid_lat   Float
+  centroid_lng   Float
+  geojson_bounds Json?
+  avg_price_sqft Int?
+  cagr_3y        Float?
+  livability     Json?
+  source         String          @default("manual")
+  updated_at     DateTime        @updatedAt
+  projects       MarketProject[]
+
+  @@index([city, name])
+  @@map("market_localities")
+}
+
+model MarketProject {
+  id             String          @id @default(cuid())
+  external_key   String?         @unique
+  name           String
+  builder_name   String?
+  stage          String
+  lat            Float
+  lng            Float
+  pin_code       String?
+  locality_id    String?
+  locality       MarketLocality? @relation(fields: [locality_id], references: [id], onDelete: SetNull)
+  price_sqft_min Int?
+  price_sqft_max Int?
+  units_count    Int?
+  handover_label String?
+  source         String          @default("manual")
+  active         Boolean         @default(true)
+  assigned_to_id String?
+  updated_at     DateTime        @updatedAt
+  leads          Lead[]
+
+  @@index([pin_code])
+  @@index([stage, active])
+  @@map("market_projects")
 }

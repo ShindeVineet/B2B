@@ -20,6 +20,16 @@ type Lead = {
   lead_code?: string;
   scouting_code?: string | null;
   is_scouted?: boolean;
+  pin_code?: string | null;
+  market_project?: { id: string; name: string; builder_name?: string | null; stage: string } | null;
+  market_context?: {
+    locality_name?: string | null;
+    avg_price_sqft?: number | null;
+    price_tier?: string | null;
+    nearest_metro_station?: string | null;
+    metro_distance_km?: number | null;
+    matched_project_name?: string | null;
+  } | null;
   company_name: string;
   lead_source: LeadSource;
   lat: number | null;
@@ -79,6 +89,37 @@ export default function Page({
             {lead.is_scouted ? (lead.scouting_code || lead.lead_code) : lead.lead_code} {lead.company_name}
           </h1>
           <p>{lead.address}</p>
+          {lead.is_scouted && (
+            <section className="rounded-xl border border-slate-200 bg-slate-50 p-3 max-w-xl text-sm space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong>Scouting Market &amp; Transit Context</strong>
+                <a
+                  href={`https://flatmap.cloud/${lead.lat != null && lead.lng != null ? `?lat=${lead.lat.toFixed(5)}&lng=${lead.lng.toFixed(5)}${lead.pin_code ? `&pin=${encodeURIComponent(lead.pin_code)}` : ""}` : lead.pin_code ? `?pin=${encodeURIComponent(lead.pin_code)}` : ""}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs font-semibold text-[#ff4500] hover:underline"
+                >
+                  Open in Flatmap ↗
+                </a>
+              </div>
+              {lead.market_project && (
+                <p className="text-xs text-emerald-800">
+                  Tracked Project: {lead.market_project.name} ({lead.market_project.stage})
+                </p>
+              )}
+              {lead.market_context?.locality_name && (
+                <p className="text-xs text-slate-700">
+                  Locality: {lead.market_context.locality_name}
+                  {lead.market_context.price_tier ? ` · ${lead.market_context.price_tier}` : ""}
+                </p>
+              )}
+              {lead.market_context?.nearest_metro_station && (
+                <p className="text-xs text-purple-800">
+                  Nearest Metro: {lead.market_context.nearest_metro_station} ({lead.market_context.metro_distance_km} km)
+                </p>
+              )}
+            </section>
+          )}
           {user?.role === "b2b_head" && <section className="rounded-xl border border-orange-200 bg-orange-50 p-3 max-w-xl space-y-2">
             <label className="block text-sm font-semibold">Lead source
               <select className="block w-full border rounded-lg p-2 mt-1 bg-white" value={source} onChange={e => setSource(e.target.value as LeadSource)}>

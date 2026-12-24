@@ -6,6 +6,7 @@ import { ColdLeads } from "@/components/cold/ColdLeads";
 import { DailyReport } from "./DailyReport";
 import { AnalyticalReport } from "./AnalyticalReport";
 import { StoreVisits } from "./StoreVisits";
+import { ScoutingIntelligence } from "./ScoutingIntelligence";
 import { PhoneCall, ArrowRight, BellRing, Clock3 } from "lucide-react";
 import { DialogOverlay } from "@/components/shared/DialogOverlay";
 import { LeadCall } from "@/components/leads/LeadCall";
@@ -16,8 +17,8 @@ export function RoleDashboard({ role }: { role: string }) {
   const associate = role === "store_associate";
   useEffect(() => { if (associate) return; let live = true; fetch("/api/dashboard/overview").then(async r => { const d = await r.json(); if (!r.ok) throw Error(d.error); if (live) setData(d); }).catch(e => { if (live) setError(e.message); }); return () => { live = false; }; }, [associate]);
   return <div className="space-y-5">
-    <nav className="flex gap-2 flex-wrap" aria-label="Dashboard views">{["Overview", ...(role === "b2b_head" ? ["Daily Report", "Analytical Report"] : []), "Warm Leads", ...(associate ? ["Cold Leads"] : []), "Visits Today"].map(t => <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined} className={`rounded-lg border px-4 py-2 text-sm font-semibold ${tab === t ? "bg-[#ff4500] text-white border-[#ff4500]" : "bg-white border-slate-200"}`}>{t}</button>)}<Link href="/scouting" prefetch={false} className="inline-flex items-center rounded-lg border border-[#ff4500] bg-white px-4 py-2 text-sm font-semibold text-[#ff4500]">Add a field scouted lead</Link>{role === "b2b_head" && <Link href="/route-planner" prefetch={false} className="inline-flex items-center rounded-lg border border-[#ff4500] bg-white px-4 py-2 text-sm font-semibold text-[#ff4500]">Open Route Builder</Link>}</nav>
-    {tab === "Daily Report" ? <DailyReport /> : tab === "Analytical Report" ? <AnalyticalReport /> : tab === "Warm Leads" ? <WarmLeads /> : tab === "Cold Leads" ? <ColdLeads /> : tab === "Visits Today" ? <StoreVisits today receiving={associate} /> : associate ? <CallerHome /> : <>
+    <nav className="flex gap-2 flex-wrap" aria-label="Dashboard views">{["Overview", ...(role === "b2b_head" ? ["Daily Report", "Analytical Report"] : []), "Scouting Intelligence", "Warm Leads", ...(associate ? ["Cold Leads"] : []), "Visits Today"].map(t => <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined} className={`rounded-lg border px-4 py-2 text-sm font-semibold ${tab === t ? "bg-[#ff4500] text-white border-[#ff4500]" : "bg-white border-slate-200"}`}>{t}</button>)}<Link href="/scouting" prefetch={false} className="inline-flex items-center rounded-lg border border-[#ff4500] bg-white px-4 py-2 text-sm font-semibold text-[#ff4500]">Add a field scouted lead</Link>{role === "b2b_head" && <Link href="/route-planner" prefetch={false} className="inline-flex items-center rounded-lg border border-[#ff4500] bg-white px-4 py-2 text-sm font-semibold text-[#ff4500]">Open Route Builder</Link>}</nav>
+    {tab === "Daily Report" ? <DailyReport /> : tab === "Analytical Report" ? <AnalyticalReport /> : tab === "Scouting Intelligence" ? <ScoutingIntelligence role={role} /> : tab === "Warm Leads" ? <WarmLeads /> : tab === "Cold Leads" ? <ColdLeads /> : tab === "Visits Today" ? <StoreVisits today receiving={associate} /> : associate ? <CallerHome /> : <>
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {!data && !error && <p>Loading dashboard…</p>}
       {data && <>
