@@ -18,6 +18,8 @@ enum Role {
 }
 
 model User {
+  project_events ProjectFieldEvent[]
+  territories ScoutingTerritory[]
   calling_leads Lead[] @relation("CallingOwner")
   created_routes PlannedRoute[] @relation("RouteCreator")
   assigned_routes PlannedRoute[] @relation("RouteRep")
@@ -858,6 +860,7 @@ model MarketLocality {
 }
 
 model MarketProject {
+  events ProjectFieldEvent[]
   id             String          @id @default(cuid())
   external_key   String?         @unique
   name           String
@@ -881,4 +884,30 @@ model MarketProject {
   @@index([pin_code])
   @@index([stage, active])
   @@map("market_projects")
+}
+
+model ScoutingTerritory {
+  code String @id
+  owner_id String
+  owner User @relation(fields: [owner_id], references: [id])
+  assigned_by String
+  updated_at DateTime @updatedAt
+
+  @@map("scouting_territories")
+}
+
+model ProjectFieldEvent {
+  id String @id @default(cuid())
+  project_id String
+  project MarketProject @relation(fields:[project_id],references:[id])
+  actor_id String
+  actor User @relation(fields:[actor_id],references:[id])
+  kind String
+  owner_id String?
+  interest String?
+  notes String?
+  follow_up DateTime? @db.Date
+  created_at DateTime @default(now())
+  @@index([project_id,created_at])
+  @@map("project_field_events")
 }

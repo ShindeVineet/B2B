@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import {
   canUserManageLeads,
   getUserFilterForUser,
-  getLeadFilterForUser,
+  getCrmLeadFilter,
 } from "@/lib/permissions";
 import { failure, RequestError } from "@/lib/phase5/http";
 import { dateOnly, addDays, todayIndia, working } from "@/lib/phase5/calendar";
@@ -55,7 +55,7 @@ export async function POST(
         const scopedCount = await tx.lead.count({
           where: {
             id: { in: selected.map((v) => v.lead_id) },
-            AND: [getLeadFilterForUser(u)],
+            AND: [getCrmLeadFilter(u)],
           },
         });
         if (scopedCount !== new Set(selected.map((v) => v.lead_id)).size)
@@ -71,7 +71,7 @@ export async function POST(
             ? []
             : await tx.lead.findMany({
                 where: {
-                  AND: [getLeadFilterForUser(u)],
+                  AND: [getCrmLeadFilter(u)],
                   assigned_ground_rep_id: plan.ground_rep_id,
                   status: {
                     notIn: [

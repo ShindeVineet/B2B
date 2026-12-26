@@ -23,20 +23,19 @@ import { fullRouteLink, routeLinks, routeLinkStopCount, validRoutePoint } from "
 type Lead = CardLead & { consultations?: { id: string }[]; lat?: number | null; lng?: number | null; store?: { lat?: number | null; lng?: number | null } | null; consultation_read_only?: boolean; consultation_visit_id?: string | null; trip_lead_id?: string; latest_consultation_outcome?: string | null };
 type Stop = { id: string; lead: Lead; completed: boolean; status: string; consultation?: unknown };
 export function GroundRepPortal({ memberId }: { memberId: string }) {
-  const [tab,setTab]=useState("My Visits"),[date,setDate]=useState(todayIndia()),[leads,setLeads]=useState<Lead[]>([]),[scouted,setScouted]=useState<{id:string;lead_code:string;company_name:string}[]>([]),[stops,setStops]=useState<Stop[]>([]),[records,setRecords]=useState<ConsultationRow[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(true),[search,setSearch]=useState(""),[page,setPage]=useState(1),[consulting,setConsulting]=useState<Lead|null>(null);
+  const [tab,setTab]=useState("My Visits"),[date,setDate]=useState(todayIndia()),[leads,setLeads]=useState<Lead[]>([]),[stops,setStops]=useState<Stop[]>([]),[records,setRecords]=useState<ConsultationRow[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(true),[search,setSearch]=useState(""),[page,setPage]=useState(1),[consulting,setConsulting]=useState<Lead|null>(null);
   const [addingVisit, setAddingVisit] = useState(false);
   const request = useRef(0);
   const load=useCallback(async()=>{
     const version = ++request.current; setLoading(true);
     try {
-      const [all,visits,history,scoutedData]=await Promise.all([
+      const [all,visits,history]=await Promise.all([
         fetchAllMapLeads<Lead>((url,init)=>fetch(`${url}&rep_id=${memberId}`,init)),
         fetch(`/api/trips?date=${date}&rep_id=${memberId}`).then(async r=>{if(!r.ok)throw Error("Unable to load visits");return r.json();}),
         fetch(`/api/consultations?rep_id=${memberId}`).then(async r=>{if(!r.ok)throw Error("Unable to load consultations");return r.json();}),
-        fetch(`/api/scouting-leads?list=true`).then(async r=>{if(!r.ok)throw Error("Unable to load scouted leads");return r.json();}),
       ]);
       if (version !== request.current) return;
-      setLeads(all);setScouted(scoutedData.leads || []);setStops(visits.dayLeads||[]);setRecords(history.consultations||[]);setError("");
+      setLeads(all);setStops(visits.dayLeads||[]);setRecords(history.consultations||[]);setError("");
     }catch(e){if(version === request.current)setError((e as Error).message);}finally{if(version === request.current)setLoading(false);}
   },[date,memberId]);
   const invalidate = useCallback(() => { request.current++; }, []);
@@ -78,11 +77,12 @@ export function GroundRepPortal({ memberId }: { memberId: string }) {
       <div className="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3"><div><div className="flex items-center gap-3"><h1 className="text-sm font-black">My Visits</h1><button onClick={()=>setAddingVisit(true)} className="rounded-lg bg-[#ff4500] px-3 py-1.5 text-xs font-bold text-white">Add a visit</button></div><p className="text-xs text-slate-500">Ground Team Field Portal</p></div>
         <div className="flex items-center gap-2"><button onClick={()=>setDate(todayIndia())} className="px-3 py-2 rounded-xl text-xs font-bold bg-[#ff4500] text-white">Today</button><input aria-label="Visit date" type="date" value={date} onChange={e=>setDate(e.target.value)} className="border rounded-xl px-2 py-1.5 text-xs"/><button onClick={()=>void load()} className="text-xs px-3 py-2 bg-slate-100 rounded-xl">Refresh</button></div>
       </div>
-      <nav className="max-w-4xl mx-auto px-4 py-2 flex gap-1 overflow-x-auto border-t border-slate-100" aria-label="My Visits sections">{["My Visits","Assigned","Scouted Leads",...categories,"Consultations","Onboarding","Visits Today"].map(t=><button key={t} aria-current={tab===t?"page":undefined} className={`px-3 py-2 text-xs font-bold rounded-xl whitespace-nowrap ${tab===t?"bg-orange-50 text-[#ff4500] border border-[#ff4500]/30":"text-slate-600 hover:bg-slate-100"}`} onClick={()=>{setTab(t);setPage(1);}}>{t}{categories.includes(t) ? ` (${leads.filter(l=>interestBucket(l)===t).length})` : t === "Scouted Leads" ? ` (${scouted.length})` : ""}</button>)}</nav>
+      <nav className="max-w-4xl mx-auto px-4 py-2 flex gap-1 overflow-x-auto border-t border-slate-100" aria-label="My Visits sections">{["My Visits","Assigned",...categories,"Consultations","Onboarding","Visits Today"].map(t=><button key={t} aria-current={tab===t?"page":undefined} className={`px-3 py-2 text-xs font-bold rounded-xl whitespace-nowrap ${tab===t?"bg-orange-50 text-[#ff4500] border border-[#ff4500]/30":"text-slate-600 hover:bg-slate-100"}`} onClick={()=>{setTab(t);setPage(1);}}>{t}{categories.includes(t) ? ` (${leads.filter(l=>interestBucket(l)===t).length})` : ""}</button>)}</nav>
     </header>
     <div className="max-w-4xl mx-auto p-4 space-y-4">
+      <Link className="workspace-feature" prefetch={false} href="/lead-operations"><div><small>MY BENGALURU WORKLIST</small><strong>My leads →</strong><span>Callbacks, assigned areas and store visits</span></div></Link>
       {error&&<p role="alert" className="text-red-700">{error}</p>}
-      {loading?<p role="status">Loading visits…</p>:tab==="Scouted Leads"?<div className="space-y-3">{scouted.map(lead=><article key={lead.id} className="rounded-2xl border bg-white p-4"><p className="font-bold">{lead.lead_code} · {lead.company_name}</p><Link className="mt-3 inline-flex rounded-lg bg-orange-600 px-3 py-2 text-xs font-bold text-white" href={`/leads/${lead.id}?open=consultation`}>Add consultation</Link></article>)}{!scouted.length&&<p>No scouted leads found.</p>}</div>:tab==="Onboarding"?<RepOnboarding leads={leads}/>:tab==="Visits Today"?<StoreVisits today/>:tab==="My Visits"?<> 
+      {loading?<p role="status">Loading visits…</p>:tab==="Onboarding"?<RepOnboarding leads={leads}/>:tab==="Visits Today"?<StoreVisits today/>:tab==="My Visits"?<>
         <h2 className="text-xs font-bold uppercase tracking-wide text-slate-500">Scheduled visits · {date} · {stops.length}</h2>
         {skippedRouteStops > 0 && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{skippedRouteStops} {skippedRouteStops === 1 ? "visit was" : "visits were"} excluded from navigation because the location needs correction. The remaining valid visits are available below.</p>}
         {dayRouteError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">Google Maps route unavailable: {dayRouteError}</p>}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getLeadFilterForUser } from "@/lib/permissions";
+import { getCrmLeadFilter } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 export async function GET(req: NextRequest) {
   const u = await getCurrentUser(req);
@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   const where = {
     resolved_at: null,
     lead: {
-      AND: [getLeadFilterForUser(u)],
+      AND: [getCrmLeadFilter(u)],
       partners: { none: { partner_status: "active" as const } },
       status: {
         notIn: [
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
       prisma.coldLeadCase.findMany({ where, select: { lead_id: true } }),
       prisma.lead.findMany({
         where: {
-          AND: [getLeadFilterForUser(u)],
+          AND: [getCrmLeadFilter(u)],
           partners: { none: { partner_status: "active" as const } },
           status: { notIn: ["onboarded", "Converted", "Closed-Won", "Won"] },
           consultations: { some: { interest_level: "Low" } },
@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
   // Include the same latest-consultation Low leads shown to ground reps.
   const candidates = await prisma.lead.findMany({
     where: {
-      AND: [getLeadFilterForUser(u)],
+      AND: [getCrmLeadFilter(u)],
       partners: { none: { partner_status: "active" as const } },
       status: { notIn: ["onboarded", "Converted", "Closed-Won", "Won"] },
       consultations: { some: { interest_level: "Low" } },

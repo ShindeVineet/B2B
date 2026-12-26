@@ -16,7 +16,7 @@ import { canPlotLead } from "@/lib/mapping/visibility";
 import type { Prisma } from "@prisma/client";
 import {
   canUserManageLeads,
-  getLeadFilterForUser,
+  getCrmLeadFilter,
   getUserFilterForUser,
   getStoreFilterForUser,
 } from "@/lib/permissions";
@@ -177,7 +177,7 @@ export async function POST(req: NextRequest) {
         where: {
           id: { in: lead_ids },
           assigned_store_id: { not: targetStoreId },
-          AND: [getLeadFilterForUser(user)],
+          AND: [getCrmLeadFilter(user)],
         },
       }))
     )
@@ -193,7 +193,7 @@ export async function POST(req: NextRequest) {
 
     if (Array.isArray(lead_ids) && lead_ids.length > 0) {
       const permitted = await prisma.lead.count({
-        where: { id: { in: lead_ids }, AND: [getLeadFilterForUser(user)] },
+        where: { id: { in: lead_ids }, AND: [getCrmLeadFilter(user)] },
       });
       if (permitted !== new Set(lead_ids).size)
         return NextResponse.json(
@@ -228,7 +228,7 @@ export async function POST(req: NextRequest) {
       // Fetch unassigned or assigned-to-store leads for this rep/store
       const whereCondition: Prisma.LeadWhereInput = {
         AND: [
-          getLeadFilterForUser(user),
+          getCrmLeadFilter(user),
           {
             OR: [
               { assigned_ground_rep_id: null },

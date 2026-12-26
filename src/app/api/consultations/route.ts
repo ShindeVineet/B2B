@@ -1,7 +1,7 @@
 import { saveGroundConsultation } from "@/lib/consultations/save-ground";
 import { failure } from "@/lib/phase5/http";
 import type { Prisma } from "@prisma/client";
-import { getLeadFilterForUser } from "@/lib/permissions";
+import { getCrmLeadFilter, getLeadFilterForUser } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     const repId = searchParams.get("rep_id");
 
     if (searchParams.get("facets") === "true") {
-      const scope = getLeadFilterForUser(user);
+      const scope = getCrmLeadFilter(user);
       const [leads, types] = await Promise.all([
         prisma.lead.findMany({
           where: scope,
@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
       where.rep_id = user.id;
     }
 
-    const leadFilter: Prisma.LeadWhereInput = getLeadFilterForUser(user);
+    const leadFilter: Prisma.LeadWhereInput = leadId ? getLeadFilterForUser(user) : getCrmLeadFilter(user);
     const clauses: Prisma.LeadWhereInput[] = [leadFilter];
     for (const [param, field] of [
       ["region", "region"],

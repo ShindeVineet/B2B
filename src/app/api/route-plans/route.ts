@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { canUserManageLeads, getLeadFilterForUser, getUserFilterForUser } from "@/lib/permissions";
+import { canUserManageLeads, getCrmLeadFilter, getUserFilterForUser } from "@/lib/permissions";
 import { failure, RequestError } from "@/lib/phase5/http";
 import { leadEligibility, assertEligible } from "@/lib/routes/pool";
 import { buildRouteBatch } from "@/lib/routes/geometry";
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
     const rep = await selectedRep(req, user, req.nextUrl.searchParams.get("rep_id"));
     if (req.nextUrl.searchParams.get("filters") === "true") {
       const pairs = await prisma.lead.findMany({
-        where: { AND: [getLeadFilterForUser(user)], ...(rep ? { assigned_ground_rep_id: rep } : {}) },
+        where: { AND: [getCrmLeadFilter(user)], ...(rep ? { assigned_ground_rep_id: rep } : {}) },
         select: { pin_code: true, region: true },
         distinct: ["pin_code", "region"],
         orderBy: { pin_code: "asc" },
@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
       const p = req.nextUrl.searchParams;
       const pincodes = p.getAll("pincode").filter(Boolean);
       const search = p.get("search")?.trim();
-      const scope = getLeadFilterForUser(user);
+      const scope = getCrmLeadFilter(user);
       const leads = await prisma.lead.findMany({
         where: {
           AND: [scope],

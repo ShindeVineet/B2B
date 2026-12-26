@@ -3,7 +3,7 @@ import { followUpWindow } from "@/lib/follow-ups/service";
 import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getLeadFilterForUser } from "@/lib/permissions";
+import { getCrmLeadFilter } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 export async function GET(req: NextRequest) {
  try {
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
         active: true,
         ...(view ? { due_date: followUpWindow(view) } : {}),
         lead: {
-          AND: [getLeadFilterForUser(u)],
+          AND: [getCrmLeadFilter(u)],
           partners: { none: { partner_status: "active" } },
           status: {
             notIn: ["onboarded", "Closed-Lost", "Closed-Won", "Converted"],

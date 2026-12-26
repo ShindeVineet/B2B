@@ -1,5 +1,5 @@
 import { clusteringConfig } from "@/lib/clustering/config";
-import { getLeadFilterForUser, getUserFilterForUser } from "@/lib/permissions";
+import { getCrmLeadFilter, getUserFilterForUser } from "@/lib/permissions";
 import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
           },
         },
         trip_leads: {
-          where: { lead: getLeadFilterForUser(user) },
+          where: { lead: getCrmLeadFilter(user) },
           include: {
             consultation: {include:{rep:{select:{name:true}}}},
             lead: {
@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
 
           const leadsForDay = await prisma.tripLead.findMany({
             where: {
-              lead: getLeadFilterForUser(user),
+              lead: getCrmLeadFilter(user),
               AND: [{ trip: where }],
               scheduled_date: {
                 gte: startOfDay,

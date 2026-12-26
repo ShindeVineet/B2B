@@ -3,7 +3,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { getLeadFilterForUser, getStoreFilterForUser } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { failure, RequestError } from "@/lib/phase5/http";
-import { resolveGoogleMapsLink } from "@/lib/maps-place";
+import { localityHint } from "@/lib/scouting/field-map";
+import { mapsPlaceCoordinates } from "@/lib/maps-place";
 import {
   findMatchingCatchment,
   findNearestMetroStation,
@@ -24,9 +25,15 @@ export async function GET(req: NextRequest) {
           AND: [getLeadFilterForUser(user)],
         },
         orderBy: { created_at: "desc" },
-        take: 5000,
+
         select: {
           id: true,
+          created_at: true,
+          location_verified: true,
+          geocode_source:true,geocode_status:true,
+          partners:{select:{partner_status:true}},
+          assigned_store_id: true,
+          calling_associate_id: true,
           lead_code: true,
           scouting_code: true,
           company_name: true,
@@ -40,16 +47,38 @@ export async function GET(req: NextRequest) {
           status: true,
           market_project_id: true,
           market_context: true,
-          market_project: { select: { id: true, name: true, builder_name: true, stage: true } },
-          calling_associate: { select: { name: true } },
-          store: { select: { name: true, lat: true, lng: true } },
-          consultations: {
-            orderBy: [{ visit_date: "desc" }, { created_at: "desc" }],
-            take: 1,
-            select: { interest_level: true, outcome: true, visit_date: true, responses: true },
+          market_project: {
+            select: { id: true, name: true, builder_name: true, stage: true },
           },
-          photos: { orderBy: { created_at: "asc" }, take: 5, select: { id: true } },
-          follow_up: { select: { due_date: true, due_time: true, active: true } },
+          calling_associate: { select: { name: true } },
+          store: { select: { name: true } },
+          consultations: {
+            orderBy: [
+              { visit_date: "desc" },
+              { created_at: "desc" },
+              { id: "desc" },
+            ],
+            take: 1,
+            select: {
+              id: true,
+              notes: true,
+              interest_level: true,
+              outcome: true,
+              visit_date: true,
+              responses: true,
+            },
+          },
+          photos: {
+            orderBy: { created_at: "asc" },
+            take: 5,
+            select: { id: true },
+          },
+          follow_up: {
+            select: { due_date: true, due_time: true, active: true },
+          },
+          _count: {
+            select: { store_visits: { where: { status: "completed" } } },
+          },
           store_visits: {
             where: { status: "scheduled" },
             orderBy: { scheduled_at: "asc" },
@@ -65,59 +94,98 @@ export async function GET(req: NextRequest) {
     ]);
 
     const metroStations = loadNammaMetroNetwork().stations;
-    const pins = [...new Set(rows.flatMap((row) => (row.pin_code ? [row.pin_code.replace(/\D/g, "")] : [])))].filter(
-      (value) => value.length === 6,
-    );
+    const pinFor = (row: (typeof rows)[number]) =>
+      row.pin_code?.replace(/\D/g, "") ||
+      (!row.google_map_link?.includes("://") &&
+        row.google_map_link?.match(/\b56\d{4}\b/)?.[0]) ||
+      "";
+    const pins = [
+      ...new Set(rows.map(pinFor).filter((pin) => pin.length === 6)),
+    ];
     const pinLocations = pins.length
-      ? await prisma.pincodeGeocache.findMany({ where: { pin_code: { in: pins } }, select: { pin_code: true, lat: true, lng: true } })
+      ? await prisma.pincodeGeocache.findMany({
+          where: { pin_code: { in: pins } },
+          select: { pin_code: true, lat: true, lng: true },
+        })
       : [];
-    const pinLocationByCode = new Map(pinLocations.map((location) => [location.pin_code, location]));
+    const pinLocationByCode = new Map(
+      pinLocations.map((location) => [location.pin_code, location]),
+    );
 
-    const leads = await Promise.all(
-      rows.map(async (row) => {
-        const pinLocation = row.pin_code ? pinLocationByCode.get(row.pin_code.replace(/\D/g, "")) : undefined;
-        const hasLeadLocation = row.lat != null && row.lng != null;
-        const linkLocation = !hasLeadLocation && !pinLocation ? await resolveGoogleMapsLink(row.google_map_link) : null;
-        const lat = row.lat ?? pinLocation?.lat ?? linkLocation?.lat ?? row.store?.lat ?? null;
-        const lng = row.lng ?? pinLocation?.lng ?? linkLocation?.lng ?? row.store?.lng ?? null;
-        const locationSource = hasLeadLocation
-          ? "lead"
+    const hints = rows.map((row) =>
+      localityHint(
+        [
+          row.address,
+          row.google_map_link?.includes("://") ? "" : row.google_map_link,
+        ].join(" "),
+      ),
+    );
+    const centres = await prisma.marketLocality.findMany({
+      where: {
+        city: "Bengaluru",
+        name: { in: [...new Set(hints.filter((h) => h !== null))] },
+      },
+      select: { name: true, centroid_lat: true, centroid_lng: true },
+    });
+    const leads = rows.map((row, i) => {
+      const pinLocation = pinLocationByCode.get(pinFor(row));
+      const hasLeadLocation = row.lat != null && row.lng != null;
+      const linkLocation = mapsPlaceCoordinates(row.google_map_link);
+      const centre = centres.find((c) => c.name === hints[i]);
+      const estimate = centre
+        ? { lat: centre.centroid_lat, lng: centre.centroid_lng }
+        : null;
+      const point = hasLeadLocation
+        ? row
+        : (linkLocation ?? pinLocation ?? estimate);
+      const lat = point?.lat ?? null;
+      const lng = point?.lng ?? null;
+      const locationSource = hasLeadLocation
+        ? "lead"
+        : linkLocation
+          ? "google_map_link"
           : pinLocation
             ? "pin_code"
-            : linkLocation
-              ? "google_map_link"
-              : row.store
-                ? "assigned_store"
-                : "unlocated";
-        const hasRealPoint =
-          lat != null &&
-          lng != null &&
-          locationSource !== "assigned_store" &&
-          locationSource !== "unlocated";
-        const metro = hasRealPoint ? findNearestMetroStation({ lat, lng }, metroStations) : null;
-        const catchment = hasRealPoint ? findMatchingCatchment({ lat, lng }, stores) : null;
-        const flatmap_url = flatmapCompanionUrl({
-          lat: hasRealPoint ? lat : null,
-          lng: hasRealPoint ? lng : null,
-          pinCode: row.pin_code,
-        });
-        const { google_map_link: _ignoredMapLink, ...publicRow } = row;
-        void _ignoredMapLink;
-        return {
-          ...publicRow,
-          lat,
-          lng,
-          approximate_location: locationSource !== "lead" && locationSource !== "google_map_link",
-          location_source: locationSource,
-          metro,
-          catchment,
-          flatmap_url,
-          photo_urls: row.photos.map((photo) => `/api/photos/${photo.id}`),
-        };
-      }),
-    );
+            : estimate
+              ? "locality"
+              : "unlocated";
+      const hasRealPoint = lat != null && lng != null;
+      const metro = hasRealPoint
+        ? findNearestMetroStation({ lat, lng }, metroStations)
+        : null;
+      const catchment = hasRealPoint
+        ? findMatchingCatchment({ lat, lng }, stores)
+        : null;
+      const flatmap_url = flatmapCompanionUrl({
+        lat: hasRealPoint ? lat : null,
+        lng: hasRealPoint ? lng : null,
+        pinCode: row.pin_code,
+      });
+      const { google_map_link, _count, ...publicRow } = row;
+      return {
+        ...publicRow,
+        pin_code: pinFor(row) || null,
+        completed_visits: _count.store_visits,
+        location_hint: !hasLeadLocation ? google_map_link : null,
+        lat,
+        lng,
+        locality_label: centre?.name,
+        approximate_location:
+          locationSource === "lead"
+            ? !row.location_verified
+            : locationSource !== "google_map_link",
+        location_source: locationSource,
+        metro,
+        catchment,
+        flatmap_url,
+        photo_urls: row.photos.map((photo) => `/api/photos/${photo.id}`),
+      };
+    });
 
-    return NextResponse.json({ leads });
+    return NextResponse.json(
+      { leads },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (error) {
     return failure(error);
   }

@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
     const compact = searchParams.get("compact") === "true";
 
     // Role-based scoping
-    const roleFilter = getLeadFilterForUser(user);
+    const roleFilter = {is_scouted:false, AND:[getLeadFilterForUser(user)]};
 
     const conditions: Prisma.LeadWhereInput[] = [roleFilter];
     const updatedSince = searchParams.get("updated_since");

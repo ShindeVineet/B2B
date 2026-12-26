@@ -1,4 +1,12 @@
 export type ScoutingMapLead = {
+  location_verified?:boolean;
+  geocode_status?:string|null;
+  geocode_source?:string|null;
+  partners?:{partner_status:string}[];
+  status?: string;
+  completed_visits?: number;
+  assigned_store_id?: string | null;
+  calling_associate_id?: string | null;
   id: string;
   lead_code?: string | null;
   scouting_code?: string | null;
@@ -11,6 +19,9 @@ export type ScoutingMapLead = {
   lng: number | null;
   approximate_location?: boolean;
   location_source?: string;
+  locality_label?:string|null;
+  created_at?:string;
+  location_hint?: string | null;
   market_project?: {
     id: string;
     name: string;
@@ -30,7 +41,7 @@ export type ScoutingMapLead = {
   flatmap_url?: string;
   calling_associate?: { name: string } | null;
   store?: { name: string } | null;
-  consultations?: { interest_level?: string | null; outcome?: string | null; visit_date?: string | null }[];
+  consultations?: { id?: string; notes?: string | null; responses?: { revisits?: {visited_at:string;notes?:string}[]; kind?: string; project_stage?: string; research_url?: string }; interest_level?: string | null; outcome?: string | null; visit_date?: string | null }[];
   photo_urls?: string[];
   follow_up?: { active: boolean; due_date: string; due_time?: string | null } | null;
   store_visits?: { scheduled_at: string; store: { name: string } }[];
@@ -59,6 +70,11 @@ export type OverlayLocality = {
 };
 
 export type OverlayProject = {
+  assigned?:boolean;
+  site_interest?:string|null;
+  area?: string;
+  reference?: string;
+  locationReference?: string;
   id: string;
   name: string;
   builder_name?: string | null;

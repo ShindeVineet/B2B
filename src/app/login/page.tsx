@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { MapPin, Eye, EyeOff, ArrowRight, Loader2 } from "lucide-react";
+import { Eye, EyeOff, ArrowRight, Loader2 } from "lucide-react";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -27,60 +27,13 @@ export default function LoginPage() {
   }
 
   return (
-    <main
-      className="min-h-screen flex flex-col items-center justify-center p-6"
-      style={{ background: "linear-gradient(135deg, #fff8f5 0%, #fff 50%, #fff5f0 100%)" }}
-    >
-      {/* Decorative background accent */}
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-0 overflow-hidden"
-        style={{ zIndex: 0 }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            top: "-120px",
-            right: "-120px",
-            width: "420px",
-            height: "420px",
-            borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(255,69,0,0.07) 0%, transparent 70%)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            bottom: "-100px",
-            left: "-80px",
-            width: "340px",
-            height: "340px",
-            borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(255,100,0,0.05) 0%, transparent 70%)",
-          }}
-        />
-      </div>
-
-      <div className="relative w-full max-w-sm space-y-7" style={{ zIndex: 1 }}>
-
-        {/* Brand Header */}
-        <div className="text-center space-y-3">
-          <div
-            className="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-1 shadow-lg"
-            style={{ background: "linear-gradient(135deg, #ff4500 0%, #ff6a00 100%)" }}
-          >
-            <MapPin className="w-7 h-7 text-white" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-black tracking-tight" style={{ color: "#ff4500" }}>
-              FLORZY B2B
-            </h1>
-            <p className="text-xs text-slate-400 font-medium mt-1 tracking-wide">
-              Lead-to-Store · Geo-Assignment · Ground Funnel
-            </p>
-          </div>
-        </div>
-
+    <main className="login-layout">
+      <section>
+        <h1 className="brand-word"><span aria-hidden="true"/>Florzy</h1>
+        <div><small>B2B WORKSPACE</small><h2>From the field<br/>to the store<span>.</span></h2></div>
+        <p>CRM &nbsp; / &nbsp; Scouting</p>
+      </section>
+      <div className="w-full max-w-sm space-y-5">
         {/* Sign-in Card */}
         <div
           className="rounded-3xl bg-white p-7 space-y-5"

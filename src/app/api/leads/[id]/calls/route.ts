@@ -7,7 +7,15 @@ import { getLeadFilterForUser } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { RequestError, failure } from "@/lib/phase5/http";
 import { dateOnly, todayIndia } from "@/lib/phase5/calendar";
-export { GET } from "@/app/api/cold-leads/[id]/calls/route";
+export async function GET(req:NextRequest,{params}:{params:Promise<{id:string}>}){
+ const user=await getCurrentUser(req);
+ if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
+ const {id}=await params;
+ const lead=await prisma.lead.findFirst({where:{id,AND:[getLeadFilterForUser(user)]},select:{
+   call_logs:{orderBy:{created_at:"desc"},include:{actor:{select:{name:true}}}}
+ }});
+ return lead?NextResponse.json({calls:lead.call_logs}):NextResponse.json({error:"Not found"},{status:404});
+}
 
 export async function POST(
   req: NextRequest,

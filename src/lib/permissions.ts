@@ -86,3 +86,8 @@ export function getLeadEditFilterForUser(user: AuthUser): Prisma.LeadWhereInput 
  return {OR:[{assigned_ground_rep_id:user.id},
     {calling_associate_id:user.id},...(user.store_id ? [{AND:[{assigned_store_id:user.store_id},{NOT:{intake_team:"scouting"}}]}] : []),{activity_logs:{some:{actor_id:user.id,action:{in:["CDT_IMPORTED","LEAD_IMPORTED","LEAD_CREATED"]}}}}]};
 }
+
+/** Ordinary CRM queues exclude scouting. Record-level access is still role scoped. */
+export function getCrmLeadFilter(user: AuthUser | null): Prisma.LeadWhereInput {
+  return { is_scouted: false, AND: [getLeadFilterForUser(user)] };
+}

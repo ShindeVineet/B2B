@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     const pagination = { skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE };
 
     if (section === "leads") {
-      const where = { created_at: day };
+      const where = { created_at: day, is_scouted:false };
       const [rows, total] = await Promise.all([
         prisma.lead.findMany({ where, select: { id: true, lead_code: true, company_name: true, owner_name: true, phone_no: true, lead_source: true, intake_team: true, status: true, created_at: true }, orderBy: [{ created_at: "desc" }, { id: "desc" }], ...pagination }),
         prisma.lead.count({ where }),
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ date, section, rows, total, page, totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)) });
     }
     if (section === "consultations") {
-      const where = { created_at: day };
+      const where = { created_at: day, lead:{is_scouted:false} };
       const [records, total] = await Promise.all([
         prisma.consultation.findMany({ where, include: { lead: { select: { lead_code: true, company_name: true, lead_source: true, intake_team: true } }, rep: { select: { name: true, role: true } } }, orderBy: [{ created_at: "desc" }, { id: "desc" }], ...pagination }),
         prisma.consultation.count({ where }),
@@ -49,17 +49,17 @@ export async function GET(req: NextRequest) {
     }
     if (section === "inbound") {
       const [records, calls, events] = await Promise.all([
-        prisma.consultation.findMany({ where: { created_at: day }, select: {
+        prisma.consultation.findMany({ where: { lead:{is_scouted:false}, created_at: day }, select: {
           id: true, lead_id: true, interest_level: true, outcome: true, created_at: true,
           interaction_channel: true, direct_store_meeting: true, trip_lead_id: true,
           lead: { select: { lead_code: true, company_name: true, lead_source: true, intake_team: true } },
           rep: { select: { name: true, role: true } },
         } }),
-        prisma.callLog.findMany({ where: { created_at: day }, select: {
+        prisma.callLog.findMany({ where: { lead:{is_scouted:false}, created_at: day }, select: {
           id: true, lead_id: true, outcome: true, created_at: true,
           actor: { select: { name: true } }, lead: { select: { lead_code: true, company_name: true } },
         } }),
-        prisma.activityLog.findMany({ where: { created_at: day, action: { in: ["CALLING_CONSULTATION_LOGGED", "OFFICE_CALL_LOGGED", "CALL_NOT_PICKED"] } }, select: { action: true, new_value: true } }),
+        prisma.activityLog.findMany({ where: { lead:{is_scouted:false}, created_at: day, action: { in: ["CALLING_CONSULTATION_LOGGED", "OFFICE_CALL_LOGGED", "CALL_NOT_PICKED"] } }, select: { action: true, new_value: true } }),
       ]);
       const rows = dailyInbound(
         records.map(row => ({ ...row, staff: row.rep.name, lead_code: row.lead.lead_code, company_name: row.lead.company_name, channel: channelFor({ ...row, ...row.lead, rep_role: row.rep.role }) })),
@@ -68,7 +68,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ date, section, rows: rows.slice(pagination.skip, pagination.skip + PAGE_SIZE), total: rows.length, page, totalPages: Math.max(1, Math.ceil(rows.length / PAGE_SIZE)) });
     }
     if (section === "calls") {
-      const where = { created_at: day };
+      const where = { created_at: day, lead:{is_scouted:false} };
       const [rows, total] = await Promise.all([
         prisma.callLog.findMany({ where, select: { id: true, lead_id: true, outcome: true, notes: true, created_at: true, actor: { select: { name: true } }, lead: { select: { lead_code: true, company_name: true } } }, orderBy: [{ created_at: "desc" }, { id: "desc" }], ...pagination }),
         prisma.callLog.count({ where }),
@@ -76,12 +76,12 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ date, section, rows: rows.map(row => ({ ...row, staff: row.actor.name, lead_code: row.lead.lead_code, company_name: row.lead.company_name })), total, page, totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)) });
     }
     if (section === "groups") {
-      const events = (await prisma.activityLog.findMany({ where: { created_at: day, action: { in: ["GROUP_CREATED_UPDATED", "CALLING_CONSULTATION_LOGGED"] } }, select: { id: true, lead_id: true, action: true, old_value: true, new_value: true, created_at: true, actor: { select: { name: true } }, lead: { select: { lead_code: true, company_name: true } } }, orderBy: [{ created_at: "desc" }, { id: "desc" }] })).filter(groupCreated);
+      const events = (await prisma.activityLog.findMany({ where: { lead:{is_scouted:false}, created_at: day, action: { in: ["GROUP_CREATED_UPDATED", "CALLING_CONSULTATION_LOGGED"] } }, select: { id: true, lead_id: true, action: true, old_value: true, new_value: true, created_at: true, actor: { select: { name: true } }, lead: { select: { lead_code: true, company_name: true } } }, orderBy: [{ created_at: "desc" }, { id: "desc" }] })).filter(groupCreated);
       const rows = events.slice(pagination.skip, pagination.skip + PAGE_SIZE);
       return NextResponse.json({ date, section, rows: rows.map(row => ({ ...row, staff: row.actor?.name || "System", lead_code: row.lead.lead_code, company_name: row.lead.company_name })), total: events.length, page, totalPages: Math.max(1, Math.ceil(events.length / PAGE_SIZE)) });
     }
     if (section === "onboarded") {
-      const where = { partner_status: "active" as const, OR: [{ created_at: day }, { reviewed_at: day }] };
+      const where = { AND: [{OR:[{source_lead_id:null},{source_lead:{is_scouted:false}}]}], partner_status: "active" as const, OR: [{ created_at: day }, { reviewed_at: day }] };
       const [rows, total] = await Promise.all([
         prisma.partner.findMany({ where, select: { id: true, partner_code: true, company_firm_name: true, contact_person_name: true, lead_gen_source: true, created_at: true, reviewed_at: true, submitter: { select: { name: true } }, reviewer: { select: { name: true } } }, orderBy: [{ updated_at: "desc" }, { id: "desc" }], ...pagination }),
         prisma.partner.count({ where }),
@@ -89,14 +89,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ date, section, rows, total, page, totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)) });
     }
 
-    const [totalLeads, scoutedLeads, sources, consultations, calls, groupEvents, onboarded] = await Promise.all([
-      prisma.lead.count({ where: { created_at: day } }),
-      prisma.lead.count({ where: { created_at: day, is_scouted: true } }),
-      prisma.lead.groupBy({ by: ["lead_source"], where: { created_at: day }, _count: { _all: true }, orderBy: { _count: { lead_source: "desc" } } }),
-      prisma.consultation.findMany({ where: { created_at: day }, select: { id: true, lead_id: true, created_at: true, interest_level: true, interaction_channel: true, direct_store_meeting: true, trip_lead_id: true, rep: { select: { id: true, name: true, role: true } }, lead: { select: { lead_source: true, intake_team: true } } } }),
-      prisma.callLog.findMany({ where: { created_at: day }, select: { id: true, lead_id: true, created_at: true, outcome: true, actor: { select: { id: true, name: true } }, lead: { select: { lead_source: true } } } }),
-      prisma.activityLog.findMany({ where: { created_at: day, action: { in: ["GROUP_CREATED_UPDATED", "CALLING_CONSULTATION_LOGGED", "OFFICE_CALL_LOGGED", "CALL_NOT_PICKED"] } }, select: { action: true, old_value: true, new_value: true } }),
-      prisma.partner.count({ where: { partner_status: "active", OR: [{ created_at: day }, { reviewed_at: day }] } }),
+    const [totalLeads, sources, consultations, calls, groupEvents, onboarded] = await Promise.all([
+      prisma.lead.count({ where: { is_scouted:false, created_at: day } }),
+      prisma.lead.groupBy({ by: ["lead_source"], where: { is_scouted:false, created_at: day }, _count: { _all: true }, orderBy: { _count: { lead_source: "desc" } } }),
+      prisma.consultation.findMany({ where: { lead:{is_scouted:false}, created_at: day }, select: { id: true, lead_id: true, created_at: true, interest_level: true, interaction_channel: true, direct_store_meeting: true, trip_lead_id: true, rep: { select: { id: true, name: true, role: true } }, lead: { select: { lead_source: true, intake_team: true } } } }),
+      prisma.callLog.findMany({ where: { lead:{is_scouted:false}, created_at: day }, select: { id: true, lead_id: true, created_at: true, outcome: true, actor: { select: { id: true, name: true } }, lead: { select: { lead_source: true } } } }),
+      prisma.activityLog.findMany({ where: { lead:{is_scouted:false}, created_at: day, action: { in: ["GROUP_CREATED_UPDATED", "CALLING_CONSULTATION_LOGGED", "OFFICE_CALL_LOGGED", "CALL_NOT_PICKED"] } }, select: { action: true, old_value: true, new_value: true } }),
+      prisma.partner.count({ where: { AND: [{OR:[{source_lead_id:null},{source_lead:{is_scouted:false}}]}], partner_status: "active", OR: [{ created_at: day }, { reviewed_at: day }] } }),
     ]);
     const channelRows = Object.entries(CHANNELS).map(([key, label]) => ({ key, label, total: 0, hot: 0, warm: 0, cold: 0, unclassified: 0 }));
     const staff = new Map<string, { id: string; name: string; total: number; hot: number; warm: number; cold: number; unclassified: number }>();
@@ -128,6 +127,6 @@ export async function GET(req: NextRequest) {
         callerInterest.total++; callerInterest[level(value.interest_level)]++;
       } catch { /* Preserve malformed historical audit records without counting them. */ }
     }
-    return NextResponse.json({ date, totals: { leads: totalLeads, scoutedLeads, consultations: consultations.length, calls: calls.length, callsPicked: calls.filter(call => call.outcome === "Call picked").length, groups: groupEvents.filter(groupCreated).length, onboarded }, sources: sources.map(row => ({ source: row.lead_source || "Not recorded", count: row._count._all })), channels: channelRows.filter(row => ["ground", "store", "caller"].includes(row.key)), staff: [...staff.values()].sort((a, b) => b.total - a.total), callStaff: [...callStaff.values()].sort((a, b) => b.called - a.called), callDirections, callerInterest, rates: { picked: calls.length ? Math.round(calls.filter(call => call.outcome === "Call picked").length / calls.length * 100) : 0, consultationToOnboarded: consultations.length ? Math.round(onboarded / consultations.length * 100) : 0 } });
+    return NextResponse.json({ date, totals: { leads: totalLeads, consultations: consultations.length, calls: calls.length, callsPicked: calls.filter(call => call.outcome === "Call picked").length, groups: groupEvents.filter(groupCreated).length, onboarded }, sources: sources.map(row => ({ source: row.lead_source || "Not recorded", count: row._count._all })), channels: channelRows.filter(row => ["ground", "store", "caller"].includes(row.key)), staff: [...staff.values()].sort((a, b) => b.total - a.total), callStaff: [...callStaff.values()].sort((a, b) => b.called - a.called), callDirections, callerInterest, rates: { picked: calls.length ? Math.round(calls.filter(call => call.outcome === "Call picked").length / calls.length * 100) : 0, consultationToOnboarded: consultations.length ? Math.round(onboarded / consultations.length * 100) : 0 } });
   } catch (error) { return failure(error); }
 }

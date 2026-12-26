@@ -1,4 +1,5 @@
 "use client";
+import { flow } from "@/lib/scouting/territories";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -26,57 +27,39 @@ export function ScoutingIntelligence({ role }: { role: string }) {
   const [importBusy, setImportBusy] = useState(false);
   const [importStatus, setImportStatus] = useState("");
 
+  const [inventory,setInventory]=useState(false);
   const canImport = role === "b2b_head" || role === "super_admin";
 
-  const fetchAll = useCallback(async () => {
-    const [mapRes, overlayRes] = await Promise.all([
-      fetch("/api/scouting-map"),
-      fetch("/api/scouting-map/overlays"),
-    ]);
-    const mapData = await mapRes.json();
-    if (!mapRes.ok) throw new Error(mapData.error || "Failed to load scouting leads");
-    const overlayData = await overlayRes.json();
-    if (!overlayRes.ok) throw new Error(overlayData.error || "Failed to load map overlays");
-    return {
-      leads: (mapData.leads || []) as ScoutingMapLead[],
-      overlays: overlayData as ScoutingOverlaysPayload,
-    };
-  }, []);
-
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const next = await fetchAll();
-      setLeads(next.leads);
-      setOverlays(next.overlays);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load scouting intelligence");
-    } finally {
-      setLoading(false);
+  const loadData = useCallback(async (signal?: AbortSignal) => {
+    async function read<T>(url: string, apply: (data: T) => void) {
+      const response = await fetch(url, { signal, cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw Error(data.error || "Unable to load " + url);
+      if (!signal?.aborted) apply(data);
     }
-  }, [fetchAll]);
+    const results = await Promise.allSettled([
+      read<{ leads: ScoutingMapLead[] }>("/api/scouting-map", data => setLeads(data.leads)),
+      read<ScoutingOverlaysPayload>(inventory?"/api/scouting-map/overlays":"/api/scouting-map/overlays?layers=stores,metro,localities", setOverlays),
+    ]);
+    if (signal?.aborted) return;
+    setError(results.flatMap(r => r.status === "rejected" ? [String(r.reason)] : []).join(" · "));
+    setLoading(false);
+  }, [inventory]);
 
   useEffect(() => {
-    let active = true;
-    fetchAll()
-      .then((next) => {
-        if (!active) return;
-        setLeads(next.leads);
-        setOverlays(next.overlays);
-        setError("");
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : "Unable to load scouting intelligence");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [fetchAll]);
+    const controller = new AbortController();
+    // Avoid duplicate requests during the development mount/unmount cycle.
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) void loadData(controller.signal);
+    });
+    return () => controller.abort();
+  }, [loadData]);
+
+  const refresh = () => {
+    setLoading(true);
+    setError("");
+    void loadData();
+  };
 
   const metrics = useMemo(() => {
     let consulted = 0;
@@ -91,9 +74,9 @@ export function ScoutingIntelligence({ role }: { role: string }) {
       const c = lead.consultations?.[0];
       if (c) {
         consulted++;
-        if (c.interest_level === "High") hot++;
-        else if (c.interest_level === "Medium") warm++;
-        else if (c.interest_level === "Low" || c.interest_level === "Not Interested") cold++;
+        if (flow(c.interest_level).level === "High") hot++;
+        else if (flow(c.interest_level).level === "Medium") warm++;
+        else if (flow(c.interest_level).level === "Low") cold++;
       }
       if (lead.location_source !== "assigned_store" && lead.location_source !== "unlocated" && lead.lat != null) {
         located++;
@@ -101,9 +84,6 @@ export function ScoutingIntelligence({ role }: { role: string }) {
       if (lead.catchment?.inside) insideCatchment++;
       if (lead.metro && lead.metro.distanceKm <= 1.5) nearMetro++;
     }
-
-    const projects = overlays?.projects || [];
-    const unscoutedProjects = projects.filter((p) => p.scouted_count === 0).length;
 
     return {
       total: leads.length,
@@ -115,10 +95,9 @@ export function ScoutingIntelligence({ role }: { role: string }) {
       unlocated: leads.length - located,
       insideCatchment,
       nearMetro,
-      trackedProjects: projects.length,
-      unscoutedProjects,
+
     };
-  }, [leads, overlays?.projects]);
+  }, [leads]);
 
   const pinSummary = useMemo(() => {
     const groups = new Map<
@@ -153,9 +132,9 @@ export function ScoutingIntelligence({ role }: { role: string }) {
       const c = lead.consultations?.[0];
       if (c) {
         current.consulted++;
-        if (c.interest_level === "High") current.hot++;
-        else if (c.interest_level === "Medium") current.warm++;
-        else if (c.interest_level === "Low" || c.interest_level === "Not Interested") current.cold++;
+        if (flow(c.interest_level).level === "High") current.hot++;
+        else if (flow(c.interest_level).level === "Medium") current.warm++;
+        else if (flow(c.interest_level).level === "Low") current.cold++;
       }
       if (lead.store_visits?.length) current.visits++;
       if (!current.nearestStore && lead.catchment?.storeName) current.nearestStore = lead.catchment.storeName;
@@ -180,7 +159,7 @@ export function ScoutingIntelligence({ role }: { role: string }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Import failed");
-      setImportStatus(`Imported ${data.localitiesUpserted} localities and ${data.projectsUpserted} projects.`);
+      setImportStatus(`Imported ${data.localitiesUpserted} localities and ${data.projectsUpserted} projects. ${data.skipped||0} existing inventory projects skipped.`);
       setImportText("");
       await loadData();
     } catch (err) {
@@ -191,20 +170,17 @@ export function ScoutingIntelligence({ role }: { role: string }) {
   };
 
   return (
-    <section className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+    <section className="sc-page">
+      <div className="sc-hero">
         <div>
-          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-            <Compass size={19} className="text-[#ff4500]" /> Scouting Territory &amp; Flatmap Intelligence
-          </h2>
-          <p className="text-xs text-slate-600">
-            Live CRM scouted leads, BGR/SJR showroom catchments, Namma Metro corridors, and Flatmap companion links.
-          </p>
+          <div className="sc-kicker"><Compass size={16}/> FLORZY &nbsp; / &nbsp; FIELD SALES</div>
+          <h1>Bengaluru scouting</h1>
+          <p>{loading ? "Refreshing showroom and lead data…" : "Plan territory visits, resume conversations and book showroom appointments."}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => void loadData()}
+            onClick={refresh}
             disabled={loading}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
@@ -216,15 +192,16 @@ export function ScoutingIntelligence({ role }: { role: string }) {
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
-            Open Flatmap.cloud <ExternalLink size={13} />
+            Flatmap <ExternalLink size={13} />
           </a>
+          <Link prefetch={false} href="/scouting/dashboard">Project board ↗</Link>
           {canImport && (
             <button
               type="button"
               onClick={() => setShowImport((v) => !v)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#ff4500] bg-orange-50 px-3 py-2 text-xs font-semibold text-[#c2410c]"
             >
-              <Upload size={14} /> {showImport ? "Hide market import" : "Import projects / localities"}
+              <Upload size={14} /> {showImport ? "Hide market import" : "Import market data"}
             </button>
           )}
         </div>
@@ -272,17 +249,25 @@ export function ScoutingIntelligence({ role }: { role: string }) {
         </form>
       )}
 
+      <ScoutingMapClient
+        loadInventory={setInventory}
+        role={role}
+        refresh={refresh}
+        leads={leads}
+        overlays={overlays}
+        activePin={activePin}
+        onSelectPin={setActivePin}
+      />
+
+      <details className="sc-panel p-4 space-y-4">
+      <summary className="cursor-pointer font-bold">Citywide report · PIN coverage and metro access</summary>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {[
           ["Scouted leads", `${metrics.total}`, `${metrics.consulted} consulted`],
           ["Hot / Warm / Cold", `${metrics.hot} / ${metrics.warm} / ${metrics.cold}`, "Latest scouting interest"],
           ["Inside store catchment", `${metrics.insideCatchment}`, `${overlays?.stores?.length || 0} active store radii`],
           ["Near Namma Metro", `${metrics.nearMetro}`, "Within 1.5 km of station"],
-          [
-            "Tracked projects",
-            `${metrics.trackedProjects}`,
-            metrics.trackedProjects ? `${metrics.unscoutedProjects} unscouted targets` : `${metrics.unlocated} leads need location`,
-          ],
+          ["Needs location",String(metrics.unlocated),"Confirm the field pin"],
         ].map(([label, value, sub]) => (
           <section key={label} className="workspace-card !p-3 border-t-2 border-t-[#ff4500]">
             <p className="text-xs text-slate-500">{label}</p>
@@ -292,14 +277,7 @@ export function ScoutingIntelligence({ role }: { role: string }) {
         ))}
       </div>
 
-      <ScoutingMapClient
-        leads={leads}
-        overlays={overlays}
-        activePin={activePin}
-        onSelectPin={setActivePin}
-      />
-
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4">
         <section className="workspace-card space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="flex items-center gap-1.5 font-bold">
@@ -371,51 +349,8 @@ export function ScoutingIntelligence({ role }: { role: string }) {
           </div>
         </section>
 
-        <section className="workspace-card space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold">Tracked Target Projects ({overlays?.projects?.length || 0})</h3>
-            <Link href="/scouting" className="text-xs font-semibold text-[#ff4500] hover:underline">
-              + Add scouted lead
-            </Link>
-          </div>
-          {overlays?.projects?.length ? (
-            <div className="max-h-80 divide-y overflow-auto rounded-xl border border-slate-200">
-              {overlays.projects.map((proj) => (
-                <div key={proj.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs">
-                  <div>
-                    <strong className="text-sm text-slate-900">{proj.name}</strong>
-                    <p className="text-slate-600">
-                      {proj.builder_name || "Builder"} · {proj.stage} · PIN {proj.pin_code || "—"}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`rounded-full px-2 py-0.5 font-semibold ${
-                        proj.scouted_count > 0 ? "bg-emerald-100 text-emerald-800" : "bg-violet-100 text-violet-800"
-                      }`}
-                    >
-                      {proj.scouted_count > 0 ? `${proj.scouted_count} scouted` : "Unscouted"}
-                    </span>
-                    <Link
-                      href={`/scouting?project_name=${encodeURIComponent(proj.name)}&google_map_link=${encodeURIComponent(`${proj.lat},${proj.lng}`)}&pincode=${encodeURIComponent(proj.pin_code || "")}&market_project_id=${encodeURIComponent(proj.id)}`}
-                      className="rounded-lg bg-[#ff4500] px-2.5 py-1 font-semibold text-white"
-                    >
-                      Scout
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="rounded-xl border border-dashed border-slate-300 p-4 text-xs text-slate-600">
-              Currently running in CRM-only mode (showing your live <code>SLD</code> leads, BGR/SJR showroom catchments, and Namma Metro corridors).{" "}
-              {canImport
-                ? "Use “Import projects / localities” above whenever you want to track specific builder projects."
-                : "B2B Head can import target builder projects here."}
-            </p>
-          )}
-        </section>
       </div>
+      </details>
     </section>
   );
 }

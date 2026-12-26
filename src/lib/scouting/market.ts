@@ -190,6 +190,7 @@ export async function enrichScoutingMarketContext(input: {
     const candidates = await prisma.marketProject.findMany({
       where: {
         active: true,
+        source: { not: "bangalore_all_unique_projects_combined_2026.csv" },
         lat: { gte: point.lat - 0.01, lte: point.lat + 0.01 },
         lng: { gte: point.lng - 0.01, lte: point.lng + 0.01 },
       },

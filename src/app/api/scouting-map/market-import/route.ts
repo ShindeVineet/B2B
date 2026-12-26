@@ -173,11 +173,20 @@ export async function POST(req: NextRequest) {
       localitiesUpserted++;
     }
 
+    // A normal overlay upload must not duplicate a project from the city inventory.
+    const inventory = new Set((await prisma.marketProject.findMany({
+      where:{external_key:{startsWith:"blr26:"}}, select:{name:true}
+    })).map(p=>p.name.trim().toLowerCase()));
+    let skipped=0;
     for (const proj of projects) {
       const name = String(proj.name || "").trim();
       const lat = Number(proj.lat);
       const lng = Number(proj.lng);
       if (!name || !inIndia({ lat, lng })) continue;
+      if (inventory.has(name.toLowerCase()) || String(proj.external_key||"").startsWith("blr26:")) {
+        skipped++;
+        continue;
+      }
       const pinCode = cleanPin(proj.pin_code);
       const externalKey = (proj.external_key || slugKey(["proj", name, proj.builder_name, pinCode])).slice(0, 120);
       let localityId: string | null = null;
@@ -222,11 +231,11 @@ export async function POST(req: NextRequest) {
       projectsUpserted++;
     }
 
-    if (!localitiesUpserted && !projectsUpserted) {
+    if (!skipped && !localitiesUpserted && !projectsUpserted) {
       throw new RequestError("No valid records with India coordinates were found in the payload");
     }
 
-    return NextResponse.json({ ok: true, localitiesUpserted, projectsUpserted }, { status: 201 });
+    return NextResponse.json({ ok: true, localitiesUpserted, projectsUpserted, skipped }, { status: 201 });
   } catch (error) {
     return failure(error);
   }

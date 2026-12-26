@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { canUserManageLeads, getLeadFilterForUser } from "@/lib/permissions";
+import { canUserManageLeads, getCrmLeadFilter } from "@/lib/permissions";
 import { failure } from "@/lib/phase5/http";
 import { dateOnly } from "@/lib/phase5/calendar";
 export async function GET(req: NextRequest) {
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     const events = await prisma.missedVisit.findMany({
       where: {
         trip_lead: {
-          lead: getLeadFilterForUser(u),
+          lead: getCrmLeadFilter(u),
           ...(rep ? { trip: { ground_rep_id: rep } } : {}),
         },
         created_at: {

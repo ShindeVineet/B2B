@@ -13,9 +13,9 @@ The B2B Head has an unrestricted read view across every scouting lead, consultat
 ## 2. Product principles
 
 1. One prospect, one lead identity. Duplicate mobile numbers are rejected with the existing lead code and a link to open it.
-2. Two-stage intake. Basic scouting intake is intentionally short; the detailed scouting consultation is a separate action.
+2. A new scouting lead requires a site photo and first consultation in the same submission. Existing records without consultations remain editable.
 3. Evidence is first-class. A site photo is mandatory at intake and is linked to the lead, not stored as an untraceable upload.
-4. Map operations are pin-code-first. The map groups and filters by PIN, with zoom-aware clustering and a detail drawer.
+4. Map operations use the approved Bengaluru polygons. PIN and showroom filters narrow the working set.
 5. Every handoff creates a task. A scheduled store visit creates a follow-up for the scout who captured the lead.
 6. Assignment is explicit and auditable. Reassignment is B2B Head-only and records actor, previous owner, new owner and timestamp.
 7. Reporting separates BGR and SJR attribution without changing historical source data.
@@ -33,9 +33,9 @@ The B2B Head has an unrestricted read view across every scouting lead, consultat
 
 ## 4. End-to-end workflow
 
-### 4.1 Basic scouting intake
+### 4.1 Combined scouting intake
 
-Required: phone number, decision-maker name, Google Maps/location text, one site photo. Optional: project/society name. The map field accepts pasted text, short links, coordinates or a natural location description; valid coordinates are resolved when possible, otherwise the lead enters a location-review queue.
+Required: phone number, decision-maker name, Google Maps/location text, one site photo and completed scouting consultation. Optional: project/society name. The map field accepts pasted text, short links, coordinates or a natural location description; valid coordinates are resolved when possible, otherwise the lead enters a location-review queue.
 
 On save:
 
@@ -44,19 +44,31 @@ On save:
 - generate a scouting code (`SLD-######`) while retaining the immutable legacy `LD-######` for backward compatibility;
 - attach the site photo to `photo_assets` and mark the evidence requirement complete;
 - write `SCOUTING_LEAD_CREATED` with creator, store, coordinate status and photo asset ID;
-- show an immediate **Add scouting consultation** action.
+- save the consultation, follow-up and optional appointment in the same database transaction, then open Journey. A failed transaction removes the staged photo.
 
 ### 4.2 Scouting consultation
 
-The dedicated form contains project type, configurable size, stage, requirement time, multi-select rooms/areas, project/society, PIN, current locality, visitors, partner involvement, Interest Level (Hot/Warm/Cold), discovery source, first discovery source, website visit, social source and notes. It uses a scouting-specific API and stores the complete structured payload in `consultations.responses.kind=scouting`.
+First and repeat consultations use the same form. Capture project type, size, stage, requirement timing, residential locality, partner involvement, interest (Hot, Warm or Cold), samples required and optional general notes. A Yes answer for samples reveals a required sample notes field. No omits any previously typed sample notes. New submissions omit rooms, visitors, website visits, social media and both discovery questions. Existing answers remain readable.
+
+Open a right-side drawer on pin selection and use the same Journey tab on the full record. Show the earliest recorded consultation or answered call as first contact. Keep creation separate. Use Lead details for source data, photos and complete history. Use Actions for edits and follow-up tasks. Show a newest-first trail of consultations, revisits, follow-up calls and store visits. Show staff, IST dates, answers, samples, notes, original outcomes and lead photos. Modifications shows the editor, timestamp and before/after values for each consultation edit. Repeat consultations create new entries. Preserve original consultation identifiers on revisits.
 
 The consultation must show the scouting code, site photo gallery and lead summary. Saving creates a consultation, updates the lead funnel state, optionally creates a dated follow-up, and writes `SCOUTING_CONSULTATION_CREATED`.
 
 ### 4.3 Store visit handoff
 
-When a store visit is scheduled for a scouting lead, create or upsert an active follow-up assigned to the lead creator. The task text should be actionable: “Follow up on SLD-###### — store visit scheduled for [date/time] at [store].” It remains visible until completed by successful contact, visit completion, onboarding, or explicit manager closure. Rescheduling updates the existing task rather than creating duplicates.
+Scheduling is optional. Select an active showroom and future IST date and time to book with the consultation. Save both in one transaction. Reject duplicate appointments. Staff can also schedule later from the record without repeating the consultation.
+
+When a store visit is scheduled for a scouting lead, create or upsert an active follow-up assigned to the current lead owner. The task text should be actionable: “Follow up on SLD-###### — store visit scheduled for [date/time] at [store].” It remains visible until completed by successful contact, visit completion, onboarding, or explicit manager closure. Rescheduling updates the existing task rather than creating duplicates.
+
+### 4.4 Assigned subzones and caller dashboards
+
+Store associates and ground reps see their own assigned subzones on their dashboard and My leads. Sort by due personal callbacks and accessible site pins. Each card opens the selected polygon. Territory assignment does not transfer customer ownership or grant new lead access.
+
+Caller dashboards show personal CRM activity for today, seven days or 30 days in IST. Count attempts by actor, answered calls by recorded outcome, unique leads reached and new consultations by author. Exclude scouting records. Show the current assigned pipeline separately and scope personal reminders to the signed-in rep.
 
 ## 5. Scouting map
+
+Use the road-aligned layer of [Adorzy Field Scouting](https://www.google.com/maps/d/viewer?mid=1RPdThChb6DzCY9GozB2VkAcHPQQWhFM). Each colour defines one zone. Preserve all 24 named polygons as assignable subzones. Orange and gold split Z1 into A–C and D–F. Green and teal split Z2 the same way. Blue, pink and grey cover Z3, Z4 and Z5 respectively. Match pins by polygon containment in source order. Outside points remain visible for review. Showroom filters retain the same subzone codes and owners. The manual project board excludes imports.
 
 Route: `/scouting/map`  
 API: `/api/scouting-map`
@@ -135,7 +147,7 @@ Conversion funnels, BGR/SJR configuration, cohort reporting, photo/evidence comp
 ## 11. Acceptance criteria
 
 - A duplicate mobile cannot create a second scouting lead.
-- A basic scouting lead can be created with free-form location text and one photo.
+- Reject a new scouting lead without both a photo and complete first consultation.
 - A scouting lead opens the dedicated consultation form, not the generic form.
 - The lead and consultation show the SLD code everywhere in scouting views.
 - A scheduled store visit creates exactly one actionable follow-up for the scout.

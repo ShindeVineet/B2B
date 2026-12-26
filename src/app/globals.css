@@ -420,7 +420,7 @@ body.florzy-app {
 .florzy-app
   :is(.workspace-card, .filter-panel, .partner-form, section.bg-white) {
   border-color: #d7dce3;
-  background: #fff7ed;
+  background: white;
   box-shadow: 0 8px 28px #19223208;
 }
 .florzy-app .page-heading {
@@ -444,70 +444,22 @@ body.florzy-app {
     inset 0 1px 0 white,
     0 3px 10px #ff450009;
 }
-/* Dark text on orange maintains readable contrast; translucent highlights add glass. */
-body.florzy-app button,
-body.florzy-app a[role="button"],
-body.florzy-app .page-actions a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  border: 1px solid #ff450042;
-  border-radius: 11px;
-  background: #fff7ed;
-  color: #7c2d12;
-  box-shadow:
-    inset 0 1px 0 #fff,
-    0 3px 8px #59351a0a;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  transition:
-    background 0.15s ease,
-    box-shadow 0.15s ease,
-    border-color 0.15s ease;
-  cursor: pointer;
-  max-width: 100%;
-}
-body.florzy-app
-  button:not([class*="p-"]):not([class*="px-"]):not([class*="py-"]) {
-  padding: 0.4rem 0.65rem;
-}
-body.florzy-app
-  button:is(
-    [class*="bg-blue-7"],
-    [class*="bg-indigo-"],
-    [class*="bg-[#ff4500]"],
-    [class*="bg-orange-6"]
-  ) {
-  background: #fff7ed;
-  color: #3b1300;
-  border-color: #e84608;
-  font-weight: 700;
-  box-shadow:
-    inset 0 1px 0 #ffffffb3,
-    0 4px 12px #ff450026;
-}
-body.florzy-app button:is([class*="bg-green-7"], [class*="bg-emerald-6"]) {
-  background: #fff7ed;
-  color: #14532d;
-  border-color: #86cda0;
-}
-body.florzy-app
-  button:is([class*="bg-red-"], [class*="text-red-"], [class*="bg-rose-"]) {
-  background: #fff7ed;
-  color: #991b1b;
-  border-color: #efaaaa;
-}
-body.florzy-app button:hover:not(:disabled) {
-  border-color: #ff4500;
-  box-shadow:
-    inset 0 1px 0 #fff,
-    0 5px 15px #ff45001c;
-}
-body.florzy-app button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  box-shadow: none;
+@layer base {
+  button, a[role=button], .page-actions a {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:.45rem;
+    padding:.45rem .75rem;
+    border:1px solid #dedfe3;
+    background:white;
+    color:#303540;
+    border-radius:10px;
+    font-weight:600;
+    cursor:pointer;
+    transition:background .15s,border-color .15s;
+  }
+  button:hover:not(:disabled) { border-color:#ff4500 }
 }
 .florzy-app :is(button, a, input, select, textarea):focus-visible {
   outline: 3px solid #ff4500;
@@ -529,8 +481,8 @@ body.florzy-app button:disabled {
   accent-color: #ff4500;
 }
 .florzy-app th {
-  background-color: #fff0e5;
-  color: #5b2c18;
+  background-color: #f5f5f7;
+  color: #484c58;
 }
 .florzy-app tbody tr:hover {
   background-color: #fff5ed;
@@ -572,38 +524,6 @@ body.florzy-app button:disabled {
   }
 }
 
-/* Solid surfaces throughout the workspace. */
-body.florzy-app *,
-body.florzy-app *::before,
-body.florzy-app *::after {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-body.florzy-app button {
-  background-image: none !important;
-  box-shadow: none !important;
-}
-body.florzy-app
-  button:is(
-    [class*="bg-blue-7"],
-    [class*="bg-indigo-"],
-    [class*="bg-[#ff4500]"],
-    [class*="bg-orange-6"]
-  ) {
-  background: #ff4500;
-  color: #fff;
-}
-body.florzy-app button:is([class*="bg-green-7"], [class*="bg-emerald-6"]) {
-  background: #dcfce7;
-}
-body.florzy-app
-  button:is([class*="bg-red-"], [class*="text-red-"], [class*="bg-rose-"]) {
-  background: #fee2e2;
-}
-body.florzy-app header {
-  background-color: #fff;
-}
-
 /* Workspace hierarchy: solid surfaces, legible forms, deliberate spacing. */
 body.florzy-app { background: #f3f5f9; }
 .florzy-app .workspace-page { max-width: 1440px; margin-inline: auto; padding: clamp(16px, 2.4vw, 32px); }
@@ -643,3 +563,33 @@ body.florzy-app .workspace-page a.btn {
 .florzy-app .page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 body.florzy-app .partner-form-actions button { min-height: 38px; padding: 8px 14px; font-size: 13px; line-height: 20px; }
 .florzy-app .workspace-page article { overflow-wrap: anywhere; }
+
+/* Shared workspace chrome and accessible navigation */
+.workspace-nav {
+  border-top: 3px solid #FF4500;
+  box-shadow: 0 2px 14px #19384e0a;
+}
+.workspace-nav nav a:hover { background-color:#fff2ec; color:#ad3000 }
+.workspace-nav :is(a,button,summary):focus-visible,
+.portfolio :is(a,button,input,select):focus-visible,
+.workspace-feature:focus-visible { outline:3px solid #FF4500; outline-offset:3px }
+.workspace-feature {
+  display:flex; justify-content:space-between; align-items:center; gap:16px;
+  background:radial-gradient(ellipse at 93% -65%,#ae3b10,transparent 62%),#191c24;
+  border-radius:17px; color:white; padding:20px 23px; box-shadow:0 6px 16px #132d460c;
+}
+.workspace-feature:hover { box-shadow:0 5px 22px #112e4630 }
+.workspace-feature small { color:#ffb899; letter-spacing:.14em; font-weight:750; font-size:10px }
+.workspace-feature strong { display:block; font-size:22px; line-height:1.4; letter-spacing:-.025em }
+.workspace-feature span { color:#d0e1eb; font-size:13px }
+.workspace-page:not(.sc-city) { background:#f5f8fb; padding:clamp(14px,2vw,32px) }
+.workspace-page:not(.sc-city) .workspace-card { border-radius:16px; border-color:#d9e2eb; box-shadow:0 4px 16px #0f293e06 }
+.workspace-page .page-heading { border-color:#dee6ed; border-bottom-width:1px }
+.workspace-page .page-heading h1 { color:#191c24; letter-spacing:-.035em }
+.workspace-page .page-heading p { line-height:1.6 }
+.workspace-page table tbody tr:hover { background-color:#f2faf9 }
+@media(max-width:760px) {
+  .workspace-nav nav[aria-label="Workspace navigation"] { gap:2px }
+  .workspace-nav nav[aria-label="Workspace navigation"] > a { font-size:11px; padding:7px 6px }
+  .workspace-feature { padding:15px }
+}

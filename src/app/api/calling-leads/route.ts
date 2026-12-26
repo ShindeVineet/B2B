@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
           ],
         }
       : {};
+    where.is_scouted = false;
     if (["High", "Medium", "Low"].includes(interest || "")) where.consultations = { some: { interest_level: interest! } };
 
     const [leads, total] = await Promise.all([

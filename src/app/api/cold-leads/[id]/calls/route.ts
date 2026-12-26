@@ -1,7 +1,7 @@
 import { isWonLead } from "@/lib/leads/interest-bucket";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getLeadFilterForUser, canUserManageLeads } from "@/lib/permissions";
+import { getCrmLeadFilter, canUserManageLeads } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { RequestError, failure } from "@/lib/phase5/http";
 import { dateOnly, todayIndia } from "@/lib/phase5/calendar";
@@ -13,7 +13,7 @@ export async function GET(
   if (!u) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await params;
   const lead = await prisma.lead.findFirst({
-    where: { id, AND: [getLeadFilterForUser(u)] },
+    where: { id, AND: [getCrmLeadFilter(u)] },
     select: { id: true },
   });
   if (!lead) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -62,7 +62,7 @@ export async function POST(
     const call = await prisma.$transaction(
       async (tx) => {
         const lead = await tx.lead.findFirst({
-          where: { id, AND: [getLeadFilterForUser(u)] },
+          where: { id, AND: [getCrmLeadFilter(u)] },
           include: { cold_case: true, partners: { select: { partner_status: true } } },
         });
         if (!lead?.cold_case || lead.cold_case.resolved_at)

@@ -8,7 +8,7 @@ import { retrySchedule } from "./retry";
 import { refreshAllotment } from "../assignment/allotment";
 import type { AuthUser } from "../auth";
 import { prisma } from "../prisma";
-import { getLeadFilterForUser } from "../permissions";
+import { getCrmLeadFilter } from "../permissions";
 import { mappingFields } from "./pipeline";
 export async function queueGeocoding(user: AuthUser, ids?: string[]) {
   return prisma.$transaction(
@@ -16,7 +16,7 @@ export async function queueGeocoding(user: AuthUser, ids?: string[]) {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(928052)`;
       const leads = await tx.lead.findMany({
         where: {
-          AND: [getLeadFilterForUser(user)],
+          AND: [getCrmLeadFilter(user)],
           ...(ids ? { id: { in: ids } } : {}),
           location_verified: false,
         },
@@ -113,7 +113,7 @@ async function processOne() {
     const lead = await prisma.lead.findUniqueOrThrow({
       where: { id: item.lead_id },
     });
-    if (lead.location_verified) {
+    if (lead.location_verified || lead.is_scouted) {
       await prisma.geocodeJobItem.update({
         where: { id: item.id },
         data: { status: "skipped", lease_until: null },

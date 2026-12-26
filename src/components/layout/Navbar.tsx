@@ -68,7 +68,10 @@ export function Navbar() {
     { name: "Route Builder", href: "/route-planner", icon: Compass, roles: ["super_admin", "b2b_head", "regional_manager"] },
     { name: "Warm Leads", href: "/warm-leads", icon: Users, roles: ["super_admin", "b2b_head","regional_manager","ground_rep","analyst"] },
     { name: "New lead", href: "/leads/new", icon: Users, roles: ["super_admin", "b2b_head", "regional_manager", "store_associate"] },
-    { name: "Add a field scouted lead", href: "/scouting", icon: MapPin, roles: ["super_admin", "b2b_head", "regional_manager", "store_associate", "ground_rep", "analyst"] },
+    { name: "New record", href: "/scouting", icon: MapPin, roles: ["super_admin", "b2b_head", "regional_manager", "store_associate", "ground_rep"] },
+    { name: ["b2b_head", "super_admin"].includes(role) ? "Lead operations" : "My leads", href: "/lead-operations", icon: Compass, roles: ["super_admin", "b2b_head", "regional_manager", "store_associate", "ground_rep"] },
+    { name: "Project board", href: "/scouting/dashboard", icon: Briefcase, roles: ["super_admin","b2b_head","regional_manager","store_associate","ground_rep","analyst"] },
+    { name: "Field records", href: "/scouting/developers", icon: Briefcase, roles: ["super_admin", "b2b_head", "regional_manager", "store_associate", "ground_rep", "analyst"] },
     { name: "Scouting map", href: "/scouting/map", icon: MapPin, roles: ["super_admin", "b2b_head", "regional_manager", "store_associate", "ground_rep", "analyst"] },
     {
       name: "Import walk-in lead",
@@ -184,20 +187,21 @@ export function Navbar() {
         (order.includes(a.href) ? order.indexOf(a.href) : 99) -
         (order.includes(b.href) ? order.indexOf(b.href) : 99),
     );
-  const primaryPaths =
+  const scouting = pathname.startsWith("/scouting");
+  const primaryPaths = scouting ? ["/scouting/dashboard","/scouting/map","/scouting/developers","/scouting"] :
     role === "ground_rep"
-      ? ["/rep-portal", "/follow-ups", "/warm-leads", "/partners", "/scouting/map"]
+      ? ["/rep-portal", "/lead-operations", "/follow-ups", "/warm-leads", "/partners"]
       : role === "store_associate"
-        ? ["/dashboard", "/follow-ups", "/calling", "/partners", "/scouting/map"]
-        : ["/dashboard", "/follow-ups", "/leads", "/warm-leads", "/map", "/scouting/map", "/calling"];
+        ? ["/dashboard", "/lead-operations", "/follow-ups", "/calling", "/partners"]
+        : ["/dashboard", "/lead-operations", "/follow-ups", "/leads", "/warm-leads", "/map", "/calling"];
   const primaryNav = primaryPaths.flatMap((path) =>
     filteredNav.filter((item) => item.href === path),
   );
   const moreNav = filteredNav.filter(
-    (item) => !primaryPaths.includes(item.href),
+    (item) => item.href.startsWith("/scouting") === scouting && !primaryPaths.includes(item.href),
   );
   const shouldPrefetch = (href: string) =>
-    !["/map", "/route-planner"].includes(href);
+    !["/map", "/lead-operations", "/route-planner"].includes(href);
 
   const roleLabels: Record<string, string> = {
     super_admin: "Super Admin",
@@ -235,28 +239,24 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
+    <header className="workspace-nav sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
-          {/* Top-Left Brand Logo & Name */}
-          <div className="flex min-w-0 flex-[1_1_680px] items-center gap-4">
-            <Link
-              href="/"
-              className="shrink-0 text-lg font-extrabold tracking-tight text-[#ff4500]"
-            >
-              FLORZY B2B
-            </Link>
-
-            {/* Desktop Navigation */}
-            <nav aria-label="Workspace navigation" className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+          <Link href="/" aria-label="Florzy home" className="brand-word"><span aria-hidden="true"/>Florzy</Link>
+          {filteredNav.some(item=>item.href==="/scouting/dashboard") && <div className="module-switch">
+            <Link aria-current={!scouting?"location":undefined} href={role==="ground_rep"?"/rep-portal":"/dashboard"}>CRM</Link>
+            <Link aria-current={scouting?"location":undefined} href="/scouting/dashboard">Scouting</Link>
+          </div>}
+            <nav aria-label="Workspace navigation" className="flex min-w-0 w-full order-last flex-wrap items-center gap-1">
               {primaryNav.map((item) => {
                 const Icon = item.icon;
                 const isActive =
                   pathname === item.href ||
-                  (item.href !== "/" && pathname.startsWith(item.href));
+                  (item.href !== "/" && item.href !== "/scouting" && pathname.startsWith(item.href + "/"));
                 return (
                   <Link
                     key={item.name}
+                    aria-current={isActive?"page":undefined}
                     href={item.href}
                     prefetch={shouldPrefetch(item.href)}
                     className={`flex shrink-0 whitespace-nowrap items-center gap-1.5 px-2 py-2 rounded-lg text-xs font-semibold transition-all ${
@@ -302,10 +302,8 @@ export function Navbar() {
                 </details>
               )}
             </nav>
-          </div>
-
           {/* Right Controls */}
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="workspace-tools ml-auto flex shrink-0 items-center gap-2">
             <div className="flex flex-col items-end">
               <div className="flex items-center gap-1.5">
                 <button
@@ -399,7 +397,7 @@ export function Navbar() {
 
             {/* User Profile & Sign Out */}
             <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-              <div className="hidden min-[1800px]:block text-right">
+              <div className="hidden xl:block text-right">
                 <p className="text-xs font-bold text-slate-800 truncate max-w-[130px]">
                   {user.name}
                 </p>

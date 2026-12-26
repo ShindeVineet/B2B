@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { canUserManageLeads, getLeadFilterForUser } from "@/lib/permissions";
+import { canUserManageLeads, getCrmLeadFilter } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { canConfirmImportedLocation } from "@/lib/mapping/saved-location";
 import { refreshAllotment } from "@/lib/assignment/allotment";
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
         const leads = await tx.lead.findMany({
           where: {
             id: { in: [...requested.keys()] },
-            AND: [getLeadFilterForUser(user)],
+            AND: [getCrmLeadFilter(user)],
           },
         });
         let count = 0;

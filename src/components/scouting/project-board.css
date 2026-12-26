@@ -1,0 +1,346 @@
+.pb-desk {
+  font-variant-numeric: tabular-nums;
+  --line: #e3e4e8;
+}
+.pb-desk :is(button, select, input, textarea) {
+  font: inherit;
+  cursor: pointer;
+}
+.pb-desk button:disabled {
+  opacity: 0.45;
+}
+.pb-desk .dev-banner {
+  padding: 26px 30px;
+  border-radius: 18px 18px 0 0;
+}
+.pb-kpis,
+.pb-zones,
+.pb-columns section,
+.pb-columns aside {
+  background: white;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  border-radius: 16px;
+}
+.pb-kpis {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-radius: 0 0 18px 18px;
+}
+.pb-kpis button,
+.pb-zones button,
+.pb-row button {
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  text-align: left;
+  color: #4c5564;
+}
+.pb-kpis button {
+  display: block;
+  padding: 16px 18px;
+  border-right: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+}
+.pb-kpis b {
+  display: block;
+  font-size: 28px;
+  letter-spacing: -0.05em;
+  color: #181e28;
+}
+.pb-kpis button[aria-pressed="true"] {
+  box-shadow: inset 0 -4px #ff4500;
+  background: #fff1e9;
+}
+.pb-kpis button[aria-pressed="true"] b,
+.pb-zones button[aria-pressed="true"] {
+  color: #b53200;
+}
+.pb-desk button:enabled:hover {
+  background: #fff5ed;
+  color: #aa3100;
+}
+.pb-zones,
+.pb-pager,
+.pb-links,
+.pb-filters,
+.pb-assign div,
+.pb-all,
+.pb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pb-zones {
+  margin: 16px 0;
+  padding: 14px 18px;
+  overflow: auto;
+  gap: 16px;
+}
+.pb-zones strong {
+  max-width: 96px;
+  font-size: 12px;
+}
+.pb-zones button {
+  display: block;
+  position: relative;
+  white-space: nowrap;
+  font-size: 11px;
+  flex: 1;
+  padding: 4px 0 9px;
+  border-bottom: 3px solid #eff0f3;
+}
+.pb-zones b {
+  display: block;
+  font-size: 15px;
+}
+.pb-zones i {
+  position: absolute;
+  bottom: -3px;
+  height: 3px;
+  background: #ff6126;
+  left: 0;
+  border-radius: 4px;
+}
+.pb-filters {
+  flex-wrap: wrap;
+  margin: 16px 0;
+  font-size: 13px;
+}
+.pb-filters label {
+  flex: 1;
+  min-width: min(260px, 100%);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pb-filters label,
+.pb-desk :is(select, textarea, input[type="date"]),
+.pb-filters button,
+.pb-pager button {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: white;
+  border: 1px solid #dcdfe5;
+  color: #333b49;
+  max-width: 100%;
+  min-width: 0;
+}
+.pb-filters label {
+  min-width: min(250px, 100%);
+}
+.pb-filters input {
+  width: 100%;
+  cursor: text;
+}
+.pb-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(330px, 30%);
+  gap: 16px;
+  align-items: start;
+}
+.pb-columns aside {
+  position: sticky;
+  top: 145px;
+  max-height: calc(100dvh - 155px);
+  overflow: auto;
+  scroll-margin-top: 180px;
+}
+.pb-pager,
+.pb-all {
+  padding: 12px 18px;
+  font-size: 12px;
+}
+.pb-pager strong {
+  margin-right: auto;
+  font-size: 14px;
+}
+.pb-pager button {
+  padding: 5px 10px;
+}
+.pb-all {
+  background: #f7f8fa;
+  font-weight: 600;
+}
+.pb-row {
+  padding: 0 16px;
+  border-top: 1px solid #ededef;
+  gap: 12px;
+}
+.pb-row button {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr;
+  flex: 1;
+  gap: 12px;
+  padding: 16px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.pb-row strong {
+  color: #212631;
+  font-size: 13px;
+}
+.pb-row[data-active="true"] {
+  background: #fff6f0;
+  box-shadow: inset 4px 0 #ff4500;
+}
+.pb-row b {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+.pb-row .free {
+  color: #a93100;
+  background: #ffebe1;
+}
+.pb-row .owned {
+  color: #046653;
+  background: #e4f7ef;
+}
+.pb-desk small {
+  font-size: 12px;
+  color: #636c79;
+  display: block;
+  margin-top: 4px;
+}
+.pb-columns article,
+.pb-assign {
+  padding: 20px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.pb-assign {
+  background: #20242d;
+  color: white;
+}
+.pb-assign small {
+  color: #dedfe4;
+}
+.pb-assign div {
+  margin-top: 12px;
+}
+.pb-assign select {
+  flex: 1;
+}
+.pb-columns form button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  color: white;
+  background: #c43800;
+  border: 1px solid #c43800;
+  font-weight: 650;
+}
+.pb-columns h2 {
+  font-size: 21px;
+  font-weight: 720;
+  line-height: 1.24;
+  margin: 8px 0;
+}
+.pb-columns h3 {
+  font-size: 16px;
+  font-weight: 680;
+  margin-top: 14px;
+}
+.pb-columns p {
+  color: #454e5a;
+  margin: 6px 0;
+}
+.pb-links,
+.pb-contact {
+  margin: 14px 0;
+  justify-content: space-between;
+  color: #ab3100;
+  font-weight: 650;
+  flex-wrap: wrap;
+}
+.pb-links a,
+.pb-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pb-columns article form {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+}
+.pb-columns input[type="date"] {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+.pb-columns textarea {
+  cursor: text;
+}
+.pb-event {
+  border-left: 2px solid #ffad8e;
+  padding-left: 12px;
+  margin: 15px 0;
+}
+.pb-desk .pb-notice {
+  position: sticky;
+  top: 145px;
+  background: #20242d;
+  color: white;
+  z-index: 4;
+  padding: 12px;
+  border-radius: 10px;
+}
+@media (max-width: 980px) {
+  .pb-kpis {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .pb-kpis button {
+    padding: 10px;
+    font-size: 11px;
+  }
+  .pb-kpis b {
+    font-size: 20px;
+  }
+  .pb-columns {
+    grid-template-columns: 1fr;
+  }
+  .pb-columns aside {
+    position: static;
+    max-height: none;
+  }
+  .pb-columns section {
+    max-height: 60vh;
+    overflow: auto;
+  }
+  .pb-row button {
+    grid-template-columns: 1fr 110px;
+    font-size: 12px;
+  }
+  .pb-row button span:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1/3;
+  }
+  .pb-filters select {
+    flex: 1;
+    min-width: 125px;
+  }
+  .pb-filters label {
+    flex-basis: 100%;
+  }
+  .pb-zones strong {
+    min-width: 76px;
+  }
+}
+.pb-columns .pb-assign .pb-release {
+  background: transparent;
+  color: white;
+  border-color: #ffffff55;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.pb-columns .pb-assign .pb-release:hover {
+  background: #353b47;
+}

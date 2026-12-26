@@ -1,7 +1,7 @@
 import { refreshAllotment } from "@/lib/assignment/allotment";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getLeadFilterForUser, canUserManageLeads } from "@/lib/permissions";
+import { getCrmLeadFilter, canUserManageLeads } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { inIndia } from "@/lib/location";
 import { resolveGooglePoint } from "@/lib/mapping/google-link";
@@ -17,7 +17,7 @@ export async function PATCH(
     const { id } = await params,
       b = await req.json();
     const lead = await prisma.lead.findFirst({
-      where: { id, AND: [getLeadFilterForUser(u)] },
+      where: { id, AND: [getCrmLeadFilter(u)] },
     });
     if (!lead) throw new RequestError("Not found", 404);
     if (b.action === "rerun") {

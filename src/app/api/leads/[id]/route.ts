@@ -14,7 +14,7 @@ import {
   getStoreFilterForUser,
   getUserFilterForUser,
 } from "@/lib/permissions";
-import {resolveGoogleMapsLink} from "@/lib/maps-place";
+import {mapsPlaceCoordinates,resolveGoogleMapsLink} from "@/lib/maps-place";
 import { normalizeSource } from "@/lib/leads/intake";
 
 export async function GET(
@@ -212,7 +212,8 @@ export async function PATCH(
         (body.pin_code && body.pin_code !== existing.pin_code) ||
         (body.address && body.address !== existing.address)
       ) {
-        const point = body.google_map_link ? await resolveGoogleMapsLink(body.google_map_link) : null;
+        const point = existing.is_scouted ? mapsPlaceCoordinates(body.google_map_link)
+          : body.google_map_link ? await resolveGoogleMapsLink(body.google_map_link) : null;
         Object.assign(updateData, point ? {...point, geocode_status:"ok",geocode_source:"google_link",location_verified:true,geocode_issue_reason:null} : {lat:null,lng:null,geocode_status:"mapping_issue",location_verified:false,geocode_issue_reason:existing.geocode_issue_reason === "not_found" ? "not_found" : "Awaiting manager location"});
       }
     }

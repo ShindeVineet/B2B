@@ -12,13 +12,13 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const user = await getCurrentUser(req);
-  if (!user || !["b2b_head", "regional_manager", "store_associate"].includes(user.role))
+  if (!user || !["super_admin", "b2b_head", "regional_manager", "store_associate"].includes(user.role))
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { id } = await params;
   const existing = await prisma.lead.findFirst({
     where: { id, AND: [getLeadEditFilterForUser(user)] },
   });
-  if (!existing)
+  if (!existing || (user.role === "super_admin" && !existing.is_scouted))
     return NextResponse.json({ error: "Lead not found" }, { status: 404 });
   if (
     user.role === "ground_rep" &&
@@ -83,7 +83,7 @@ export async function PATCH(
                 geocode_flagged_at: null,
                 cannot_locate: false,
                 geocode_confidence: "high",
-                location_verified: ["b2b_head", "regional_manager", "store_associate"].includes(
+                location_verified: ["super_admin", "b2b_head", "regional_manager", "store_associate"].includes(
                   user.role,
                 ),
               }),

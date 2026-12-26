@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import {
   canAssignLeads,
-  getLeadFilterForUser,
+  getCrmLeadFilter,
   getStoreFilterForUser,
 } from "@/lib/permissions";
 import {
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
         for (const id of ids)
           await tx.$queryRaw`SELECT id FROM leads WHERE id = ${id} FOR UPDATE`;
         const leads = await tx.lead.findMany({
-          where: { id: { in: ids }, AND: [getLeadFilterForUser(user)] },
+          where: { id: { in: ids }, AND: [getCrmLeadFilter(user)] },
           include: {
             store: true,
             ground_rep: { select: { store_id: true, name: true } },

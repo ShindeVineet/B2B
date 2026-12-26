@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getStoreFilterForUser } from "@/lib/permissions";
+import { getLeadFilterForUser, getStoreFilterForUser } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { failure, RequestError } from "@/lib/phase5/http";
 import { loadNammaMetroNetwork, priceTierLabel } from "@/lib/scouting/market";
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
     const bbox = parseBbox(req.nextUrl.searchParams.get("bbox"));
     const stage = req.nextUrl.searchParams.get("stage")?.trim() || null;
 
-    const [stores, localities, projects] = await Promise.all([
+    const [stores, localities, projects, outcomes] = await Promise.all([
       layers.has("stores")
         ? prisma.store.findMany({
             where: { active: true, AND: [getStoreFilterForUser(user)] },
@@ -81,16 +81,20 @@ export async function GET(req: NextRequest) {
               price_sqft_max: true,
               units_count: true,
               handover_label: true,
+              assigned_to_id:true,
               source: true,
               locality: { select: { id: true, name: true, avg_price_sqft: true } },
-              _count: { select: { leads: true } },
+              _count: { select: { leads: { where: {is_scouted:true,AND:[getLeadFilterForUser(user)]} } } },
             },
             orderBy: { name: "asc" },
-            take: 1000,
+
           })
         : Promise.resolve([]),
+      layers.has("projects") ? prisma.projectFieldEvent.findMany({
+        where:{kind:"consultation"},orderBy:{created_at:"desc"},distinct:["project_id"],select:{project_id:true,interest:true}
+      }) : Promise.resolve([]),
     ]);
-
+    const interest = new Map(outcomes.map(e=>[e.project_id,e.interest]));
     const metro = layers.has("metro") ? loadNammaMetroNetwork() : { lines: [], stations: [] };
 
     return NextResponse.json({
@@ -107,6 +111,8 @@ export async function GET(req: NextRequest) {
             : project.price_sqft_min ?? project.price_sqft_max ?? project.locality?.avg_price_sqft ?? null;
         return {
           ...project,
+          site_interest:interest.get(project.id),
+          assigned:!!project.assigned_to_id, assigned_to_id:undefined,
           avg_price_sqft: avgPrice,
           price_tier: priceTierLabel(avgPrice),
           scouted_count: project._count.leads,

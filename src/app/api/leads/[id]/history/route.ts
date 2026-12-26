@@ -12,6 +12,8 @@ export async function GET(
   const lead = await prisma.lead.findFirst({
     where: { id, AND: [getLeadFilterForUser(u)] },
     include: {
+      follow_up:{select:{due_date:true,due_time:true,active:true}},
+      photos:{orderBy:{created_at:"desc"},select:{id:true}},
       ground_rep: { select: { name: true } },
       calling_associate: { select: { name: true } },
       store: { select: { name: true } },

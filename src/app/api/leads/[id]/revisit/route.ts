@@ -1,3 +1,4 @@
+import {saveScoutingRevisit} from "@/lib/scouting/revisit";
 import { randomUUID } from "node:crypto";
 import { appendRevisit } from "@/lib/consultations/revisit-history";
 import { completeDueFollowUp } from "@/lib/follow-ups/service";
@@ -16,6 +17,7 @@ export async function POST(
     if (
       !user ||
       ![
+        "super_admin",
         "ground_rep",
         "regional_manager",
         "b2b_head",
@@ -62,8 +64,11 @@ export async function POST(
         where: {
           id,
           OR: [
-            { assigned_ground_rep_id: user.id },
-            { intake_team: { in: ["store", "head", "caller"] }, calling_associate_id: user.id },
+            {is_scouted:true,...(["b2b_head","super_admin"].includes(user.role)?{}:{calling_associate_id:user.id})},
+            ...(user.role==="super_admin"?[]:[
+              {is_scouted:false,assigned_ground_rep_id:user.id},
+              {is_scouted:false,intake_team:{in:["store","head","caller"]},calling_associate_id:user.id}
+            ]),
           ],
         },
       });
@@ -82,6 +87,7 @@ export async function POST(
           "Use the consultation form for the first visit",
           409,
         );
+      if(lead.is_scouted)return saveScoutingRevisit(tx,previous,user,lead.calling_associate_id,target,body,followDate);
       if (body.outcome) await tx.lead.update({ where: { id }, data: { call_date: new Date(), call_outcome: body.outcome } });
       // Store walk-in follow-ups are consultations/reminders, not ground route visits.
       if (

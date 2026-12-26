@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { getLeadFilterForUser, getStoreFilterForUser, getUserFilterForUser } from "@/lib/permissions";
+import { getCrmLeadFilter, getStoreFilterForUser, getUserFilterForUser } from "@/lib/permissions";
 import { findNearestStore } from "@/lib/geo";
 
 export async function GET(req: NextRequest) {
@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const leadFilter = getLeadFilterForUser(user);
+    const leadFilter = getCrmLeadFilter(user);
     const storeFilter = getStoreFilterForUser(user);
 
     // Fetch active stores

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getLeadFilterForUser } from "@/lib/permissions";
+import { getCrmLeadFilter } from "@/lib/permissions";
 import type { Prisma } from "@prisma/client";
 import { failure } from "@/lib/phase5/http";
 
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     const leads = await prisma.lead.findMany({
       where: {
         AND: [
-          getLeadFilterForUser(user),
+          getCrmLeadFilter(user),
           {
             consultations: { some: ready },
             partners: { none: { partner_status: "active" } },

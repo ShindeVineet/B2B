@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import type { AuthUser } from "@/lib/auth";
-import { getLeadFilterForUser } from "@/lib/permissions";
+import { getCrmLeadFilter } from "@/lib/permissions";
 import { channelFor, summarizeChannels, latestByLead, onboardingChannel } from "./metrics";
 import type { Prisma } from "@prisma/client";
 export function dashboardScope(user: AuthUser): Prisma.LeadWhereInput {
-  const scope = getLeadFilterForUser(user);
+  const scope = getCrmLeadFilter(user);
   if (user.role !== "store_associate") return scope;
   return { AND: [scope, { OR: [{ calling_associate_id: user.id }, ...(user.store_id ? [{ assigned_store_id: user.store_id, intake_team: { in: ["store", "caller"] } }] : [])] }] };
 }
@@ -13,7 +13,7 @@ export async function dashboardOverview(user: AuthUser) {
   const [leads, consultations, partners] = await Promise.all([
     prisma.lead.findMany({ where, select: { id: true, intake_team: true, lead_source: true, assigned_ground_rep_id: true, whatsapp_group_created: true } }),
     prisma.consultation.findMany({ where: { lead: where }, include: { lead: { select: { intake_team: true, lead_source: true } }, rep: { select: { role: true } } } }),
-    prisma.partner.findMany({ where: { partner_status: { in: ["active", "pending_review"] }, ...(user.role === "store_associate" || user.role === "ground_rep" || user.role === "analyst" ? { OR: [{ source_lead: where }, { submitted_by: user.id }] } : {}) }, include: { source_lead: { select: { intake_team: true, lead_source: true } } } }),
+    prisma.partner.findMany({ where: { AND: [{OR:[{source_lead_id:null},{source_lead:{is_scouted:false}}]}], partner_status: { in: ["active", "pending_review"] }, ...(user.role === "store_associate" || user.role === "ground_rep" || user.role === "analyst" ? { OR: [{ source_lead: where }, { submitted_by: user.id }] } : {}) }, include: { source_lead: { select: { intake_team: true, lead_source: true } } } }),
   ]);
   const associate = user.role === "store_associate";
   const records = consultations.map(c => ({ ...c, channel: associate ? (c.interaction_channel !== "caller" && (c.direct_store_meeting || c.lead.intake_team === "store") ? "store" as const : "caller" as const) : channelFor({ ...c, ...c.lead, rep_role: c.rep.role }) }));

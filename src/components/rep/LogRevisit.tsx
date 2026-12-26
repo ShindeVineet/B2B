@@ -6,9 +6,11 @@ import { todayIndia, addDays } from "@/lib/phase5/calendar";
 import { DialogOverlay } from "@/components/shared/DialogOverlay";
 export function LogRevisit({
   leadId,
+  scouting=false,
   onSaved,
 }: {
   leadId: string;
+  scouting?:boolean;
   onSaved: () => void;
 }) {
   const [open, setOpen] = useState(false),
@@ -22,22 +24,16 @@ export function LogRevisit({
     [interestLevel, setInterestLevel] = useState(""),
     [notes, setNotes] = useState(""),
     [followDate, setFollowDate] = useState("");
+  function start(schedule:boolean){
+    setOpen(true);setFuture(schedule);setDate(addDays(todayIndia(),1));setError("");setMessage("");
+    setOutcome("");setInterestLevel("");setNotes("");setFollowDate("");
+  }
   return (
-    <span className="inline-flex flex-col gap-2">
-      <button
-        className="inline-flex items-center gap-1 border border-orange-200 rounded-lg p-2 text-orange-800"
-        onClick={() => {
-          setOpen(true);
-          setError("");
-          setOutcome("");
-          setInterestLevel("");
-          setNotes("");
-          setFollowDate("");
-        }}
-      >
-        <RotateCcw size={14} />
-        Log revisit
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <button type="button" className="inline-flex items-center gap-1 border border-orange-200 rounded-lg p-2 text-orange-800" onClick={()=>start(false)}>
+        <RotateCcw size={14}/> Log revisit
       </button>
+      {scouting&&<button type="button" className="rounded-lg border p-2" onClick={()=>start(true)}>Schedule revisit</button>}
       {message && (
         <span role="status" className="text-xs text-green-800">
           {message}
@@ -140,6 +136,7 @@ export function LogRevisit({
                     value={outcome}
                     onChange={(e) => {
                       setOutcome(e.target.value);
+                      if(scouting&&e.target.value==="Not interested")setInterestLevel("");
                       setFollowDate("");
                     }}
                   >
@@ -157,6 +154,7 @@ export function LogRevisit({
                 <label className="block">
                   Level of interest
                   <select
+                    disabled={scouting&&outcome==="Not interested"}
                     className="block border rounded p-2 w-full"
                     value={interestLevel}
                     onChange={(e) => setInterestLevel(e.target.value)}
@@ -193,7 +191,7 @@ export function LogRevisit({
                 </label>
                 {outcome === "Ready for onboarding" && (
                   <p className="text-sm text-slate-600">
-                    A dashboard reminder will be saved. Collect documents and
+                    {!scouting&&"A dashboard reminder will be saved. "}Collect documents and
                     complete onboarding whenever ready; Manager/Head approval is
                     still required.
                   </p>

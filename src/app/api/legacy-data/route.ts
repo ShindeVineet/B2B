@@ -9,6 +9,7 @@ export async function GET(req: NextRequest) {
     if (!user || user.role !== "b2b_head")
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     const leads = await prisma.lead.findMany({
+      where:{is_scouted:false},
       include: {
         partners: { select: { id: true, partner_code: true, partner_status: true } },
         ground_rep: { select: { name: true } },

@@ -1,7 +1,7 @@
 import { currentDataIssues } from "@/lib/leads/data-issues";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getLeadFilterForUser } from "@/lib/permissions";
+import { getCrmLeadFilter } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 export async function GET(req: NextRequest) {
   const u = await getCurrentUser(req);
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   };
   const issueCandidates = {
     AND: [
-      getLeadFilterForUser(u),
+      getCrmLeadFilter(u),
       {
         OR: [
           { geocode_status: { in: ["mapping_issue" as const, "mismatch_flagged" as const, "invalid" as const] } },
